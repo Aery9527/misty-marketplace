@@ -164,6 +164,12 @@ function continueContainers(line, state) {
   return { text, lazy: false };
 }
 
+/** 判斷列表標記可否中斷段落。空列表項及起始編號不是 1 的項目不可中斷。 */
+function canInterruptParagraph(marker, remainder) {
+  const [number = '1'] = /\d+/.exec(marker) ?? [];
+  return !BLANK.test(remainder) && Number(number) === 1;
+}
+
 /** 開啟新的引文與列表容器，保留容器內的原始縮排。 */
 function openContainers(content, state) {
   let text = content;
@@ -171,6 +177,7 @@ function openContainers(content, state) {
     const quote = QUOTE.exec(text)?.[0];
     const item = quote ? undefined : LIST_ITEM.exec(text)?.[0];
     if (!quote && !item) break;
+    if (item && state.paragraph && !canInterruptParagraph(item, text.slice(item.length))) break;
     state.paragraph = false;
     state.columns = 0;
     if (quote) {
@@ -235,20 +242,19 @@ function bodyLine(line, state) {
   return { text, startsBlock: !continuesParagraph || !state.paragraph, lazy, columns: state.columns };
 }
 
-/** 依未跳脫的直線切分表格的一列，略過兩端的外框。 */
+/** 依前面沒有反斜線的直線切分表格的一列，略過兩端的外框。 */
 function tableCells(row) {
   const text = row.replace(/^[ \t]+|[ \t]+$/g, '');
-  const borders = [...text.matchAll(/\\.|\|/g)].filter(([token]) => token === '|').map(({ index }) => index);
-  const cells = [...borders, text.length].map((end, number) => text.slice(number ? borders[number - 1] + 1 : 0, end));
-  if (borders[0] === 0) cells.shift();
-  if (borders.at(-1) === text.length - 1) cells.pop();
+  const cells = text.split(/(?<!\\)\|/);
+  if (text.startsWith('|')) cells.shift();
+  if (/(?<!\\)\|$/.test(text)) cells.pop();
   return cells;
 }
 
 /** 計算分隔列宣告的欄數。未與上一行的表頭構成表格時回傳 0。 */
 function tableColumns(line, header) {
   if (!line || line.startsBlock || line.lazy || header === undefined || !TABLE_DELIMITER.test(line.text)) return 0;
-  if (INDENTED.test(line.text) || INDENTED.test(header)) return 0;
+  if (INDENTED.test(line.text)) return 0;
   const { length } = tableCells(line.text);
   return length === tableCells(header).length ? length : 0;
 }

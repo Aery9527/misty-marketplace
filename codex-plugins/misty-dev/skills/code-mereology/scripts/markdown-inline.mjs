@@ -9,7 +9,8 @@ const PATH_ENTITIES = new Map([
   ['Tab', '\t'], ['NewLine', '\n'],
 ]);
 const LINK_SPACE = /[ \t\n]/;
-const PUNCTUATION = /[\p{P}\p{S}]/u;
+// GFM 的標點是 ASCII 標點與 Unicode P 類，不含 emoji 等 S 類符號。
+const PUNCTUATION = /[!-/:-@[-`{-~\p{P}]/u;
 // 開始與結束標籤。語法空白只含空格、tab 與換行。
 const HTML_TAG = /<\/[a-z][a-z0-9-]*[ \t\n]*>|<[a-z][a-z0-9-]*(?:[ \t\n]+[a-z_:][a-z0-9_.:-]*(?:[ \t\n]*=[ \t\n]*(?:[^ \t\n"'=<>`]+|'[^']*'|"[^"]*"))?)*[ \t\n]*\/?>/;
 // 反斜線跳脫、code span、HTML 註解、autolink 與一般連結共用同一個掃描位置。
@@ -150,8 +151,8 @@ function maskSyntax(text, hidden) {
 /** 依標點、空白與標記種類判斷強調符號可開啟或關閉哪一側。 */
 function emphasisDelimiter(text, marker, start) {
   const end = start + marker.length;
-  const before = text[start - 1] ?? '\n';
-  const after = text[end] ?? '\n';
+  const before = [...text.slice(Math.max(0, start - 2), start)].at(-1) ?? '\n';
+  const [after = '\n'] = text.slice(end, end + 2);
   const beforeSpace = /\s/u.test(before);
   const afterSpace = /\s/u.test(after);
   const beforePunctuation = PUNCTUATION.test(before);

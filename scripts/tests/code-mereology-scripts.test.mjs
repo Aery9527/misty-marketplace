@@ -674,7 +674,7 @@ test('list-relations 逐格檢查表格', () => {
     ['> | a |\n> |---|\n*文字\n> 引文*'],
     ['| a |\n|---|\n| *目標* |'],
     ['| a |\n|---|\n| x | [目標](sd-target.md) |'],
-    ['| a |\n|---|\nx\\\\|[目標](sd-target.md)'],
+    ['| a |\n|---|\nx\\\\|[目標](sd-target.md)', 12, link],
     ['| a |\n|---|\n| `[目標](sd-target.md) \\| ` |'],
     ['| a |\n|---|\n| *x |\n\n文字*'],
     ['| a |\n|---|\n| *x |\n# 標題*'],
@@ -690,7 +690,7 @@ test('list-relations 逐格檢查表格', () => {
     ['| a |\n    |---|\nx | [目標](sd-target.md)', 12, link],
     ['| a |\n|\u00a0---|\nx | [目標](sd-target.md)', 12, link],
     ['a\n    :---\nx | [目標](sd-target.md)', 12, link],
-    ['z\n    a\n|---|\nx | [目標](sd-target.md)', 13, link],
+    ['z\n    a\n|---|\nx | [目標](sd-target.md)'],
     ['z\n   a\n   |---|\nx | [目標](sd-target.md)'],
     ['| a |\n|---|\n\u00a0\nx | [目標](sd-target.md)'],
     ['> | a |\n|---|\n> x | [目標](sd-target.md)', 12, link],
@@ -726,6 +726,47 @@ test('list-relations 依實際欄位處理 tab 與空列表項', () => {
     ['- \u00a0\n\n\t[目標](sd-target.md)', 12, link],
     ['1. a\n\n   [目標](sd-target.md)', 12, link],
     ['-\n  a\n\n  [目標](sd-target.md)', 13, link],
+  ]);
+});
+
+test('list-relations 只讓可中斷段落的列表標記切開段落', () => {
+  const link = 'design document link';
+  const label = 'unknown label';
+  assertBodyCases([
+    ['[a\n2. b](sd-target.md)', 10, link],
+    ['[a\n0) b](sd-target.md)', 10, link],
+    ['*a\n2. b*', 10, label],
+    ['> [a\n> 2. b](sd-target.md)', 10, link],
+    ['- [a\n  2. b](sd-target.md)', 10, link],
+    ['*a\n+\nb*', 10, label],
+    ['x\t\n*\t\n\t\t[目標](sd-target.md)', 12, link],
+    ['x\n2. a\n\n    [目標](sd-target.md)'],
+    ['x\n\n2. [目標](sd-target.md)', 12, link],
+    ['[a\n1. b](sd-target.md)'],
+    ['[a\n- b](sd-target.md)'],
+    ['1. [a\n2. b](sd-target.md)'],
+    ['- *a\n-\n- b*'],
+    ['> [a\n2. b](sd-target.md)'],
+    ['# *a\n2. b*'],
+    ['*a\n-\nb*'],
+  ]);
+});
+
+test('list-relations 依 GFM 的標點定義判斷強調符號的兩側', () => {
+  const label = 'unknown label';
+  assertBodyCases([
+    ['\u{10100}*?word*', 10, label],
+    ['*word?*\u{10100}', 10, label],
+    ['。*?word*', 10, label],
+    ['a*🚀*b', 10, label],
+    ['a*→x*b', 10, label],
+    ['a*＋x*b', 10, label],
+    ['🚀*?*'],
+    ['→*?*'],
+    ['a*$x*b'],
+    ['a*「x」*b'],
+    ['\u{20000}*?word*'],
+    ['文*?word*'],
   ]);
 });
 
