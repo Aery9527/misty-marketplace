@@ -551,6 +551,7 @@ test('list-relations 拒絕無法解析的區塊、錯誤的依賴，以及正�
       [parsed.replace('sd-target.md', 'bd-topic.md'), /same kind/],
       [parsed.replace('sd-target.md', 'sd-target-plan.md'), /design document/],
       [parsed.replace('sd-target.md', '../sd-outside.md'), /outside/],
+      [parsed.replace('sd-target.md', '/sd-target.md'), /relation path/],
       [parsed.replace('依 *能力* 處理。', '*不存在*'), /unknown label/],
       [parsed.replace('依 *能力* 處理。', '***能力***'), /emphasis/],
       [parsed.replace('依 *能力* 處理。', '_能力_'), /emphasis/],
@@ -768,6 +769,16 @@ test('list-relations 只將標頭說明中的實際連結算成第二個連結',
       if (invalid) assert.match(result.stderr, /^ERROR bd-topic\.md:4: .*second link/);
       else assert.equal(result.stderr, '');
     }
+  });
+});
+
+test('list-relations 拒絕沒有入邊的 partial leaf', () => {
+  withDirectory(directory => {
+    write(directory, 'sd-orphan.md', relationDocument({ partial: true }));
+    const result = relations(directory);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.equal(result.stderr, 'ERROR sd-orphan.md: partial leaf has no incoming relation\n');
   });
 });
 
