@@ -17,26 +17,26 @@ type statusLabel interface {
 	Label() string
 }
 
-// activeLabel 是 active 狀態的標籤。
-type activeLabel struct{}
+// statusLabelActive 是 active 狀態的標籤。
+type statusLabelActive struct{}
 
 // Label 回傳 active 狀態的顯示標籤。
-func (activeLabel) Label() string {
+func (statusLabelActive) Label() string {
 	return "Active"
 }
 
-// pausedLabel 是 paused 狀態的標籤。
-type pausedLabel struct{}
+// statusLabelPaused 是 paused 狀態的標籤。
+type statusLabelPaused struct{}
 
 // Label 回傳 paused 狀態的顯示標籤。
-func (pausedLabel) Label() string {
+func (statusLabelPaused) Label() string {
 	return "Paused"
 }
 
 // statusLabels 是依狀態索引的標籤註冊表。
 var statusLabels = map[string]statusLabel{
-	"active": activeLabel{},
-	"paused": pausedLabel{},
+	"active": statusLabelActive{},
+	"paused": statusLabelPaused{},
 }
 
 // StatusLabel 回傳帳號狀態的顯示標籤。
@@ -77,10 +77,10 @@ func StatusLabel(status string) string {
 
 ## 分派表
 
-- 核心模組提供命令執行器，各功能模組提供自己的命令：健康檢查模組提供 `ping`，部署模組提供 `status`。專案明確要求新增功能模組時不修改核心模組。
+- 分派模組提供命令執行器，各功能模組提供自己的命令：健康檢查模組提供 `ping`，部署模組提供 `status`。專案明確要求新增功能模組時不修改分派模組。
 - 每個程式碼區塊是一個 package 的一個檔案；模組路徑以 `example.com/app` 為例。
 
-- 調整前：核心模組的 `CommandDispatcher` 以 `switch` 列出各模組的命令，並直接呼叫各模組的 func。
+- 調整前：分派模組的 `CommandDispatcher` 以 `switch` 列出各模組的命令，並直接呼叫各模組的 func。
 
 ```go
 package health
@@ -101,7 +101,7 @@ func Status() string {
 ```
 
 ```go
-package core
+package dispatch
 
 import (
 	"fmt"
@@ -140,12 +140,12 @@ func (dispatcher *CommandDispatcher) Run(name string, output io.Writer) error {
 }
 ```
 
-- 判斷：命令由各功能模組提供，是開放集合。核心模組的 `switch` 必須列出每個模組的命令，並匯入它們的 package；新增功能模組時就要修改核心模組。因此命令名稱與處理者的對應由外部註冊：核心模組定義共同的 `CommandHandler`，各功能模組在組裝時將自己的 `CommandHandler` 實作交給 `CommandDispatcher`，核心模組只相依 `CommandHandler`。
+- 判斷：命令由各功能模組提供，是開放集合。分派模組的 `switch` 必須列出每個模組的命令，並匯入它們的 package；新增功能模組時就要修改分派模組。因此命令名稱與處理者的對應由外部註冊：分派模組定義共同的 `CommandHandler`，各功能模組在組裝時將自己的 `CommandHandler` 實作交給 `CommandDispatcher`，分派模組只相依 `CommandHandler`。
 
-- 調整後：`NewCommandDispatcher` 把收到的命令建成以名稱索引的分派表，並驗證名稱；`Run` 由這份表找出命令。核心模組不再匯入功能模組。
+- 調整後：`NewCommandDispatcher` 把收到的命令建成以名稱索引的分派表，並驗證名稱；`Run` 由這份表找出命令。分派模組不再匯入功能模組。
 
 ```go
-package core
+package dispatch
 
 import (
 	"errors"
@@ -221,16 +221,16 @@ func register(table map[string]CommandHandler, handler CommandHandler) error {
 ```go
 package health
 
-// PingCommand 是健康檢查模組的存活命令。
-type PingCommand struct{}
+// CommandHandlerPing 是健康檢查模組的存活命令。
+type CommandHandlerPing struct{}
 
 // Name 回傳命令名稱 "ping"。
-func (PingCommand) Name() string {
+func (CommandHandlerPing) Name() string {
 	return "ping"
 }
 
 // Run 回傳存活回覆。
-func (PingCommand) Run() string {
+func (CommandHandlerPing) Run() string {
 	return "pong\n"
 }
 ```
@@ -238,25 +238,25 @@ func (PingCommand) Run() string {
 ```go
 package deploy
 
-// StatusCommand 是部署模組的就緒命令。
-type StatusCommand struct{}
+// CommandHandlerStatus 是部署模組的就緒命令。
+type CommandHandlerStatus struct{}
 
 // Name 回傳命令名稱 "status"。
-func (StatusCommand) Name() string {
+func (CommandHandlerStatus) Name() string {
 	return "status"
 }
 
 // Run 回傳就緒回覆。
-func (StatusCommand) Run() string {
+func (CommandHandlerStatus) Run() string {
 	return "ready\n"
 }
 ```
 
-- 這是因為新增跨模組擴充的需求而改變邊界，建立方式因此不同：調整前以 `core.NewCommandDispatcher()` 建立；調整後由組裝處提供命令，並多回傳一個錯誤，例如 `core.NewCommandDispatcher([]core.CommandHandler{health.PingCommand{}, deploy.StatusCommand{}})`。執行呼叫都是 `dispatcher.Run("ping", output)`。
+- 這是因為新增跨模組擴充的需求而改變邊界，建立方式因此不同：調整前以 `dispatch.NewCommandDispatcher()` 建立；調整後由組裝處提供命令，並多回傳一個錯誤，例如 `dispatch.NewCommandDispatcher([]dispatch.CommandHandler{health.CommandHandlerPing{}, deploy.CommandHandlerStatus{}})`。執行呼叫都是 `dispatcher.Run("ping", output)`。
 
 - 前後的結果相同：`ping` 寫入 `"pong\n"`；`status` 寫入 `"ready\n"`；未知的 `missing` 回傳訊息為 `unknown command: missing` 的錯誤，且不寫入輸出。
 
-- 調整後，兩個命令的名稱相同時，`NewCommandDispatcher` 回傳訊息為 `duplicate command: ping` 的錯誤。新增功能模組的命令時，新增一個 `CommandHandler` 的實作並在組裝處提供；核心模組不必修改。Go 的 interface 由方法集合隱含滿足，功能模組不需要匯入核心模組。
+- 調整後，兩個命令的名稱相同時，`NewCommandDispatcher` 回傳訊息為 `duplicate command: ping` 的錯誤。新增功能模組的命令時，新增一個 `CommandHandler` 的實作並在組裝處提供；分派模組不必修改。Go 的 interface 由方法集合隱含滿足，功能模組不需要匯入分派模組。
 
 ## Strategy
 
@@ -323,7 +323,7 @@ func (service *ShippingService) ShippingFee(order ShippingOrder) (uint64, error)
 }
 ```
 
-- 判斷：兩種演算法各有自己的費率與計算，專案也明確要求持續增加；每新增一種，`ShippingFee` 就多一個分支，在其中讀取自己在 `ShippingConfig` 的設定並執行自己的計算，所有演算法的計算都集中在同一個 func。具名的 func 可以分開各項計算；這裡採用策略，也讓每種演算法各自保存計算所需的費率：`flatRate` 保存每次配送的費用，`perKilogram` 保存起始費和每公斤費用。所以以共同的內部計價契約 `Fee(kilograms)` 封裝各演算法的設定與計算；配送方式由服務管理，服務仍依訂單既有的配送方式欄位以 `switch` 逐筆選擇策略。
+- 判斷：兩種演算法各有自己的費率與計算，專案也明確要求持續增加；每新增一種，`ShippingFee` 就多一個分支，在其中讀取自己在 `ShippingConfig` 的設定並執行自己的計算，所有演算法的計算都集中在同一個 func。具名的 func 可以分開各項計算；這裡採用策略，也讓每種演算法各自保存計算所需的費率：`shippingPolicyFlatRate` 保存每次配送的費用，`shippingPolicyPerKilogram` 保存起始費和每公斤費用。所以以共同的內部計價契約 `Fee(kilograms)` 封裝各演算法的設定與計算；配送方式由服務管理，服務仍依訂單既有的配送方式欄位以 `switch` 逐筆選擇策略。
 
 - 調整後：以相同的設定建立私有的策略，選擇責任仍在服務內；呼叫端提供既有的訂單資料。
 
@@ -337,26 +337,26 @@ type shippingPolicy interface {
 	Fee(kilograms uint64) (uint64, error)
 }
 
-// flatRate 為整次配送套用已設定的固定費用。
-type flatRate struct {
+// shippingPolicyFlatRate 為整次配送套用已設定的固定費用。
+type shippingPolicyFlatRate struct {
 	cents uint64 // 每次配送的費用，單位為分。
 }
 
 // Fee 回傳已設定的配送費用。
 //
 //   - 不使用重量。
-func (policy flatRate) Fee(_ uint64) (uint64, error) {
+func (policy shippingPolicyFlatRate) Fee(_ uint64) (uint64, error) {
 	return policy.cents, nil
 }
 
-// perKilogram 以起始費加上依重量計算的費用計價。
-type perKilogram struct {
+// shippingPolicyPerKilogram 以起始費加上依重量計算的費用計價。
+type shippingPolicyPerKilogram struct {
 	baseCents uint64 // 每次配送的起始費，單位為分。
 	cents     uint64 // 每整數公斤的費用，單位為分。
 }
 
 // Fee 回傳起始費加上公斤數乘以公斤單價的費用。
-func (policy perKilogram) Fee(kilograms uint64) (uint64, error) {
+func (policy shippingPolicyPerKilogram) Fee(kilograms uint64) (uint64, error) {
 	if policy.cents != 0 && kilograms > ^uint64(0)/policy.cents {
 		return 0, errFeeOverflow
 	}
@@ -369,15 +369,15 @@ func (policy perKilogram) Fee(kilograms uint64) (uint64, error) {
 
 // ShippingService 依設定的費率計算運費。
 type ShippingService struct {
-	flat   flatRate    // 固定費率的計價策略。
-	weight perKilogram // 依重量計費的計價策略。
+	flat   shippingPolicyFlatRate    // 固定費率的計價策略。
+	weight shippingPolicyPerKilogram // 依重量計費的計價策略。
 }
 
 // NewShippingService 依費率設定建立運費計算服務。
 func NewShippingService(config ShippingConfig) *ShippingService {
 	return &ShippingService{
-		flat:   flatRate{cents: config.FlatCents},
-		weight: perKilogram{baseCents: config.WeightBaseCents, cents: config.PerKilogramCents},
+		flat:   shippingPolicyFlatRate{cents: config.FlatCents},
+		weight: shippingPolicyPerKilogram{baseCents: config.WeightBaseCents, cents: config.PerKilogramCents},
 	}
 }
 
@@ -403,6 +403,6 @@ func (service *ShippingService) ShippingFee(order ShippingOrder) (uint64, error)
 
 - 設定 `FlatCents` 為 `50`、`PerKilogramCents` 為 `20`、`WeightBaseCents` 為 `0` 時，三公斤的 `"flat"` 訂單前後均回傳 `50, nil`，三公斤的 `"weight"` 訂單均回傳 `60, nil`。零公斤時分別回傳 `50, nil` 與 `0, nil`。若依重量計費的起始費為 `10`，上述重量計費結果則為 `70, nil` 與 `10, nil`。
 
-- 配送方式為 `"drone"` 時，前後均回傳 `0` 與訊息為 `unknown delivery method: drone` 的錯誤。乘法與加法溢位均回傳 `0` 與訊息為 `shipping fee overflow` 的錯誤，例如公斤單價 `20` 搭配 `^uint64(0)` 公斤，或起始費 `^uint64(0)` 搭配一公斤、公斤單價 `1`。調整後，這些計算只位於 `perKilogram.Fee`。
+- 配送方式為 `"drone"` 時，前後均回傳 `0` 與訊息為 `unknown delivery method: drone` 的錯誤。乘法與加法溢位均回傳 `0` 與訊息為 `shipping fee overflow` 的錯誤，例如公斤單價 `20` 搭配 `^uint64(0)` 公斤，或起始費 `^uint64(0)` 搭配一公斤、公斤單價 `1`。調整後，這些計算只位於 `shippingPolicyPerKilogram.Fee`。
 
 - 新增演算法時只調整服務內部的選擇與組裝；既有的呼叫端不必選擇策略物件。

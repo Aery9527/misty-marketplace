@@ -3,7 +3,7 @@
 - 以下範例使用 Go，請依目標語言調整語法與型別。
 - 以 `type` 宣告的名稱與 func 都以宣告上方的註解說明。struct 的 field 以行尾註解說明。func 的參數在該 func 的註解內說明。摘要與補充要點合計有兩個以上獨立要點時，補充要點以清單列出。
 - 所有參數都能由名稱與型別看出呼叫端需要的資訊時，註解不說明參數，例如 `Sender.Send` 的 `message`。
-- 實作 interface 要求的 func 時，若沒有該實作特有的行為或限制，只寫一行指出對應的 interface。例如 `WriterSender.Send` 的註解指出 `Sender`，契約由 `Sender` 的註解說明。
+- 實作 interface 要求的 func 時，若沒有該實作特有的行為或限制，只寫一行指出對應的 interface。例如 `SenderWriter.Send` 的註解指出 `Sender`，契約由 `Sender` 的註解說明。
 
 ```go
 import (
@@ -26,20 +26,20 @@ type Sender interface {
 	Send(message Message) error
 }
 
-// WriterSender 把簡訊寫到指定的輸出，供本機開發時查看。
-type WriterSender struct {
+// SenderWriter 把簡訊寫到指定的輸出，供本機開發時查看。
+type SenderWriter struct {
 	out io.Writer // 簡訊寫入的輸出。
 }
 
-// NewWriterSender 以指定的輸出建立發送服務。
+// NewSenderWriter 以指定的輸出建立發送服務。
 //
 //   - out 是簡訊寫入的輸出，必須是非 nil 的值。
-func NewWriterSender(out io.Writer) *WriterSender {
-	return &WriterSender{out: out}
+func NewSenderWriter(out io.Writer) *SenderWriter {
+	return &SenderWriter{out: out}
 }
 
 // Send 實作 Sender。
-func (sender *WriterSender) Send(message Message) error {
+func (sender *SenderWriter) Send(message Message) error {
 	_, err := fmt.Fprintf(sender.out, "%s %s\n", message.Phone, message.Text)
 	return err
 }

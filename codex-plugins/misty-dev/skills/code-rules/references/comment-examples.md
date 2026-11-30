@@ -3,7 +3,7 @@
 - These examples use Go; adapt the syntax and types to the target language.
 - A comment above the declaration describes a name declared with `type` or a function. A trailing comment describes a field of a struct. A function's comment describes its parameters. When the summary and the supplementary points make two or more independent points, write the supplementary points as a list.
 - When the name and the type of every parameter show all that a caller needs, the comment does not describe the parameters, e.g. `message` of `Sender.Send`.
-- When implementing a `func` required by an interface, write one line naming the interface if the implementation adds no specific behavior or constraints. For example, the comment on `WriterSender.Send` names `Sender`, whose comments describe the contract.
+- When implementing a `func` required by an interface, write one line naming the interface if the implementation adds no specific behavior or constraints. For example, the comment on `SenderWriter.Send` names `Sender`, whose comments describe the contract.
 
 ```go
 import (
@@ -26,20 +26,20 @@ type Sender interface {
 	Send(message Message) error
 }
 
-// WriterSender writes SMS messages to the given output, for viewing during local development.
-type WriterSender struct {
+// SenderWriter writes SMS messages to the given output, for viewing during local development.
+type SenderWriter struct {
 	out io.Writer // Output that the SMS messages are written to.
 }
 
-// NewWriterSender creates a sender with the given output.
+// NewSenderWriter creates a sender with the given output.
 //
 //   - out is the output that the SMS messages are written to, and must be a non-nil value.
-func NewWriterSender(out io.Writer) *WriterSender {
-	return &WriterSender{out: out}
+func NewSenderWriter(out io.Writer) *SenderWriter {
+	return &SenderWriter{out: out}
 }
 
 // Send implements Sender.
-func (sender *WriterSender) Send(message Message) error {
+func (sender *SenderWriter) Send(message Message) error {
 	_, err := fmt.Fprintf(sender.out, "%s %s\n", message.Phone, message.Text)
 	return err
 }

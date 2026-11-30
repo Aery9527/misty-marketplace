@@ -12,6 +12,7 @@ description: >-
 
 - The explanations and examples below use Go. MUST adapt them to equivalent conventions and syntax in the target language and preserve the core concepts of the principles.
 - MUST apply this precedence: explicit project rules, consistent conventions in existing project code, language conventions, then these rules.
+    - *Code Principles:7.1+7.2* and *Architecture Principles:7* rank above language conventions, e.g. the Go convention that the package that uses an interface declares it.
 - Each top-level numbered item MUST start with a short title followed by a colon, then its explanation. Titles are optional for nested items.
 - Refer to numbered items as *Section:Number[+Number…]*. Join numbers from the same section with `+`.
     - *Code Principles:4.1* refers to the first subitem of item 4 in that section.
@@ -40,6 +41,9 @@ description: >-
     1. E.g. a URL path prefix: define one constant for the prefix of the API endpoints of one scope and concatenate it; MUST NOT repeat the prefix as a literal, so that changing the prefix changes one constant, and the prefix is easier to trace.
     2. Tests MUST specify the values under test in requests and expected results independently. They MUST NOT reference the production constants that define those values, so a wrong constant causes the test to fail. When multiple tests specify a value with the same meaning, MUST use a test-only constant. Write a value specified by one test as a literal. This is the only exception.
 7. Declaration naming: a name declared with `type` MUST convey the meaning of its data or its responsibility. A suffix MUST add specific meaning, e.g. `ShippingConfig` names shipping settings. MUST NOT use a suffix that adds no meaning, e.g. `MemberData` when it cannot be distinguished from `Member`.
+    1. A struct whose responsibility is to implement one interface MUST be named with the interface name followed directly by a suffix that states what distinguishes this implementation, e.g. `MemberStorePostgres` and `MemberStoreMemory` implement `MemberStore`.
+    2. Use `Default` only for the implementation that is used when no other is selected, e.g. `RetryPolicyDefault`. MUST NOT use a suffix that states only that the struct is an implementation, e.g. `MemberStoreImpl`.
+    3. A struct that has its own responsibility and also satisfies an interface, e.g. `io.Closer`, is exempt from *7.1* and is named after that responsibility.
 8. Call order: if functions must be called in a specific order, e.g. `index.Load()` before `index.Find(key)`, MUST document the order in comments. See *Comment Principles:3*.
     1. Comments may be omitted when the code is structured to enforce the order. For example, first obtain the connection with `connection, err := gateway.Connect()`, then call `connection.Send(message)`.
     2. MUST have a clear reason to design a call order restriction; e.g. `Connect()` has to run once before the other functions can be called, but its cost may be high, so the caller decides whether to call it at creation or to defer it until the first use.
@@ -56,7 +60,7 @@ description: >-
     1. For example, API requests that share the same pagination contract can each hold a `Pagination` field. Requests declare their own fields when those fields have the same name but belong to different scopes.
     2. In target languages with inheritance, MUST also use composition to share fields or behavior. Inheritance is allowed when required by the language or a library. For a library, consider keeping the required inheritance inside an adapter.
 2. Module boundary: each module MUST define its own input and output declarations for its external boundary. For example, a lookup may accept a `MemberID` declared as `type MemberID string`. Code outside the module MUST use the module only through that boundary and MUST NOT depend on its internal implementation.
-    1. For example, business logic does not depend on the communication protocol. An HTTP adapter MUST convert `*http.Request` into the module's boundary input and write the module's output to `http.ResponseWriter`. An entry point that receives framework-bound request parameters MUST convert them to the module's boundary input before calling it and MUST NOT hold business logic.
+    1. For example, business logic does not depend on the communication protocol. The `endpoint` layer for HTTP, see *7.2*, MUST convert `*http.Request` into the module's boundary input and write the module's output to `http.ResponseWriter`. An entry point that receives framework-bound request parameters MUST convert them to the module's boundary input before calling it and MUST NOT hold business logic.
     2. MUST validate every parameter that enters through the boundary; within the trust scope of one module, MUST NOT mechanically repeat the same validation at every layer.
     3. Validation rejects only values that the contract forbids; `0`, `false`, and an empty string are not inherently invalid.
     4. MUST document the default of each value that the contract allows to be omitted. When omission differs in meaning from an explicit zero value, e.g. `0`, `false`, or an empty string, the input declaration MUST distinguish the two. For example, declare the field as `*int` so that `nil` means omitted.
@@ -76,6 +80,14 @@ description: >-
     5. Copying a collection so that a later change of the source collection does not change the data is not logic, e.g. in Go, copying a slice with `slices.Clone` in the function that creates the value.
     6. The rule on separating data from logic also applies to enumerations. Each value may have fixed attributes declared with it, with a `func` that only looks up and returns an attribute. For example, `func (channel Channel) MaxLength() int` returns the length limit from a table indexed by the constant. A `func` that decides or calculates from the attributes or its parameters is logic and MUST NOT use an enumerated value as its receiver, as in `func (channel Channel) Accepts(text string) bool`. A function that finds the value for a fixed attribute is not logic, e.g. `func ParseChannel(code string) (Channel, error)`.
     7. When the target language supports a dedicated declaration for pure data, the equivalent of a data struct MUST use that declaration, and its fields MUST be immutable after construction. Use another declaration only when the language version or a library does not support that form. A struct that holds logic, e.g. an implementation of a Strategy, MUST NOT use a declaration dedicated to pure data.
+7. Module layers: code MUST generally be separated by responsibility into the layers `endpoint`, `core`, and `dao`. A system usually has all three layers. When the requirements have no storage, the `dao` layer may be omitted, but in principle a system always has `endpoint` and `core`.
+    1. MUST follow the dependency direction `endpoint` → `core` → `dao`. `endpoint` MUST NOT use `dao` directly.
+    2. `endpoint` is the protocol layer. It handles the external protocol and converts between it and the input and output declarations of `core`. See *2.1*.
+    3. `core` holds the business logic. `core` MUST use `dao` only through the interfaces and data declarations that `dao` declares.
+    4. `dao` accesses the storage or the external system. `dao` MUST declare its interfaces and data declarations apart from the implementations, and keep the implementations of one technology together, e.g. package `dao` declares `MemberStore`, and package `dao/postgres` declares `MemberStorePostgres`. Only an implementation may use declarations of the storage technology.
+    5. Data that the storage can combine in one query, e.g. an order and its items by a join, is preferably provided by one `func` of `dao`, to reduce the cases where `core` assembles the data itself.
+    6. The code that assembles the module, e.g. `main`, creates the implementations of `dao` and passes them to `core` as the interfaces of `dao`.
+    7. These layers also make mock tests easier: a mock of `dao` makes `core` easy to test, and a mock of `core` makes `endpoint` easy to test.
 
 ## Comment Principles
 

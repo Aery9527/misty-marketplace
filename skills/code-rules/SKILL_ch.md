@@ -11,6 +11,7 @@ description: >-
 
 - 以下說明與範例皆使用 Golang，必須依目標語言調整相同的慣例與語法，但原則的核心概念不允許改變。
 - 規範的優先順序必須為：專案明文規範、現有專案程式碼中一致的慣例、語言慣例，最後才是以下規則。
+    - *程式碼原則:7.1+7.2* 與 *架構原則:7* 的順位高於語言慣例，例如 Go 由使用 interface 的 package 宣告該 interface 的慣例。
 - 主編號清單的每個項目必須以簡短標題開頭，標題後接冒號「：」，再寫說明。子項目可直接寫說明。
 - 以 *章節:編號[+編號…]* 表示參照的項目。同章多個項目的編號以 `+` 串接。
     - *程式碼原則:4.1* 表示該章第 4 項的第 1 個子項目。
@@ -39,6 +40,9 @@ description: >-
     1. 例如 URL 路徑前綴，一個 scope 的 API 端點的前綴定義一個常數串接；嚴禁以字面值重複寫出前綴，讓更換前綴時只需改一個常數，也更方便追蹤。
     2. 測試必須獨立指定請求與預期結果中的待驗證值，嚴禁引用正式程式中定義該值的常數，讓常數寫錯時測試會失敗。多個測試指定同一含意的值時，必須使用測試專用常數。只在一個測試指定的值寫成字面值。這是唯一的例外。
 7. 宣告命名：以 `type` 宣告的名稱必須表達資料的含意或職責。後綴必須補充具體含意，例如 `ShippingConfig` 表示配送設定。嚴禁使用未增加含意的後綴，例如無法與 `Member` 區分的 `MemberData`。
+    1. 職責是實作某個 interface 的 struct，必須以 interface 名稱直接接上後綴命名，後綴表達這個實作與其他實作的差異，例如 `MemberStore` 的實作 `MemberStorePostgres` 與 `MemberStoreMemory`。
+    2. `Default` 只用於沒有選擇其他實作時使用的實作，例如 `RetryPolicyDefault`。嚴禁使用只表達「這是實作」的後綴，例如 `MemberStoreImpl`。
+    3. 有自己的職責、同時滿足某個 interface 的 struct，例如 `io.Closer`，不適用 *7.1*，依該職責命名。
 8. 呼叫順序：若 func 之間有呼叫順序，例如先 `index.Load()` 才能 `index.Find(key)`，必須以註解說明，見 *註解原則:3*。
     1. 也可調整結構，以程式結構強制使用者按順序執行。例如先以 `connection, err := gateway.Connect()` 取得連線，才能呼叫 `connection.Send(message)`，如此便可以省略註解。
     2. 必須有明確的理由，才能設計成有呼叫順序的限制；例如 `Connect()` 必須先執行一次才能呼叫其他 func，但它的成本可能很高，所以由呼叫端決定在建立時呼叫，還是延後到第一次使用時才呼叫。
@@ -55,7 +59,7 @@ description: >-
     1. 例如共用同一分頁契約的 API request 可各自持有 `Pagination` 欄位。名稱相同但屬於不同 scope 的欄位由各 request 自行宣告。
     2. 目標語言支援繼承時，共用欄位或行為也必須採用組合。語言機制或函式庫要求繼承時，可依其契約使用。可考慮將函式庫要求的繼承封裝在 adapter 內。
 2. 模組邊界：每個模組必須自行定義對外邊界的 input/output 宣告，例如查詢可接收以 `type MemberID string` 宣告的 `MemberID`。模組外部只能透過該邊界使用模組，嚴禁相依模組的內部實作。
-    1. 例如業務邏輯不相依溝通協定。HTTP adapter 必須把 `*http.Request` 轉成模組邊界的 input，並將模組回傳的 output 寫入 `http.ResponseWriter`。框架綁定的請求參數也必須先轉成模組邊界的 input 再呼叫模組，該進入點嚴禁包含業務邏輯。
+    1. 例如業務邏輯不相依溝通協定。HTTP 的 `endpoint` 層（見 *7.2*）必須把 `*http.Request` 轉成模組邊界的 input，並將模組回傳的 output 寫入 `http.ResponseWriter`。框架綁定的請求參數也必須先轉成模組邊界的 input 再呼叫模組，該進入點嚴禁包含業務邏輯。
     2. 邊界傳入的參數一律進行驗證，在同一模組信任範圍內，嚴禁逐層機械地重複相同驗證。
     3. 驗證只拒絕契約不允許的值；`0`、`false` 與空字串並非一律無效。
     4. 契約允許省略的值必須寫明預設值。若省略與明確傳入零值，例如 `0`、`false` 或空字串，有不同含意，input 宣告必須能區分兩者，例如 Go 的欄位宣告為 `*int` 而非 `int`，以 `nil` 表示省略。
@@ -75,6 +79,14 @@ description: >-
     5. 為了讓來源集合之後的修改不影響資料而複製集合不屬於邏輯，例如 Go 在建立該值的 func 以 `slices.Clone` 複製 slice。
     6. 資料與邏輯分開的規則也適用於列舉。每個值可以有與值一起宣告的固定屬性，並提供只查出並回傳該屬性的 func，例如 `func (channel Channel) MaxLength() int` 由以常數為索引的表回傳長度上限。依屬性或傳入的參數做判斷或計算的 func 屬於邏輯，嚴禁以列舉值作為 receiver，例如 `func (channel Channel) Accepts(text string) bool`。由固定屬性找出對應值的 func 不屬於邏輯，例如 `func ParseChannel(code string) (Channel, error)`。
     7. 目標語言支援純資料專用宣告時，資料 struct 的對應宣告必須採用該形式，且欄位在建構後不可改變。只有語言版本或函式庫不支援該形式時，才改用其他宣告方式。帶有邏輯的 struct 嚴禁使用純資料專用宣告，例如 Strategy 的實作。
+7. 模組分層：基本必須依職責把程式分成 `endpoint`、`core`、`dao` 三層。通常一個系統基本會具有這三層，若需求沒有儲存層可以不用劃分 `dao` 層，但理論上一定會有 `endpoint`、`core`。
+    1. 必須遵守 `endpoint` → `core` → `dao` 的相依方向，`endpoint` 嚴禁直接使用 `dao`。
+    2. `endpoint` 是協定層，處理外部協定，並在協定與 `core` 的 input/output 宣告之間轉換，見 *2.1*。
+    3. `core` 包含業務邏輯。`core` 只能透過 `dao` 宣告的 interface 與資料宣告使用 `dao`。
+    4. `dao` 存取儲存或外部系統。`dao` 必須把 interface 與資料宣告和實作分開宣告，同一種技術的實作放在一起，例如 package `dao` 宣告 `MemberStore`，package `dao/postgres` 宣告 `MemberStorePostgres`。只有實作可以使用儲存技術的宣告。
+    5. 儲存能在一次查詢內組合的資料，例如以 join 查出訂單與它的明細，盡量由 `dao` 的一個 func 提供，減少在 `core` 自行組裝資料的情況。
+    6. 組裝模組的程式，例如 `main`，建立 `dao` 的實作，並以 `dao` 的 interface 傳給 `core`。
+    7. 這樣的分層也利於 mock 測試：mock `dao` 方便測試 `core`，mock `core` 方便測試 `endpoint`。
 
 ## 註解原則
 
