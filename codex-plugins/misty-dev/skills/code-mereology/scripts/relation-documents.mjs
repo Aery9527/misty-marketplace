@@ -2,6 +2,7 @@
 
 import path from 'node:path';
 
+import { scanInlineMarkdown } from './markdown-inline.mjs';
 import { readLines } from './read-lines.mjs';
 
 // 只有組裝文件和模組文件是關係圖節點。
@@ -13,9 +14,6 @@ const HEADER_ORDER = ['parts', 'depends', 'tags'];
 
 // 關係使用單行 inline link。planned 標記沿用 list-planned 對空白的判定。
 const RELATION_ITEM = /^ {2,}- \[([^\][\r\n]+)\]\(([^()\p{White_Space}\u001c-\u001f]+)\)([\p{White_Space}\u001c-\u001f]*\(planned\))?:(?: (.*))?$/u;
-
-// 判定說明中是否另含連結，並辨識正文中指向設計文件的連結。
-const INLINE_LINK = /(?<!!)\[[^\]\n]*\]\([ \t]*(?:<([^>\n]+)>|([^\s()<>\n]+))(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*\)/g;
 
 /** 判斷一個實際檔名是否屬於文件關係圖。 */
 export function isDesignFile(name) {
@@ -54,7 +52,7 @@ function readRelation(text, { kind, line, labels }, report) {
     report('invalid relation description', line);
     return null;
   }
-  if ([...description.matchAll(INLINE_LINK)].length > 0) {
+  if (scanInlineMarkdown(description).links.length > 0) {
     report('invalid relation item: description contains a second link', line);
     return null;
   }
@@ -114,12 +112,12 @@ function readHeader(lines, report) {
   return valid ? result : null;
 }
 
-/** 展開行首的 tab 至下一個四欄邊界。 */
-function expandIndent(line) {
-  return line.replace(/^[ \t]*/, prefix => {
-    let columns = 0;
-    for (const space of prefix) columns += space === '\t' ? 4 - columns % 4 : 1;
-    return ' '.repeat(columns);
+/** 將行首縮排與容器標記間的 tab 展開至整行的四欄邊界。 */
+function expandPrefix(line) {
+  return line.replace(/^(?:[ \t>]|[-+*](?=[ \t])|\d{1,9}[.)](?=[ \t]))*/, prefix => {
+    let expanded = '';
+    for (const char of prefix) expanded += char === '\t' ? ' '.repeat(4 - expanded.length % 4) : char;
+    return expanded;
   });
 }
 
@@ -128,89 +126,167 @@ function fenceOf(content) {
   return /^ {0,3}((?:`{3,}|~{3,}))(.*)$/.exec(content);
 }
 
-/** 遮蔽 fenced code 與縮排程式碼，保留原始正文行號。 */
-function withoutCodeBlocks(lines) {
-  const margins = [];
-  let quoteDepth = 0;
-  let fence;
-  let codeIndent;
-  let paragraph = false;
-  return lines.map(line => {
-    let content = expandIndent(line);
-    let depth = 0;
-    while (/^ {0,3}>[ \t]?/.test(content)) {
-      content = expandIndent(content.replace(/^ {0,3}>[ \t]?/, ''));
-      depth++;
-    }
-    if (depth !== quoteDepth) {
-      quoteDepth = depth;
-      margins.length = 0;
-      fence = undefined;
-      codeIndent = undefined;
-      paragraph = false;
-    }
-    const blank = !content.trim();
-    const indent = content.length - content.trimStart().length;
-    if (fence) {
-      if (blank || indent >= fence.margin) {
-        const close = fenceOf(content.slice(fence.margin));
-        if (close?.[1][0] === fence.marker[0] && close[1].length >= fence.marker.length && !close[2].trim()) fence = undefined;
-        return '';
-      }
-      fence = undefined;
-    }
-    if (blank) {
-      paragraph = false;
-      return '';
-    }
-    if (codeIndent !== undefined && indent >= codeIndent) return '';
-    codeIndent = undefined;
-    const previousMargin = margins.at(-1) ?? 0;
-    while (margins.length && indent < margins.at(-1)) margins.pop();
-    let margin = margins.at(-1) ?? 0;
-    if (margin !== previousMargin) paragraph = false;
+// Markdown 的空行只含空格與 tab。
+const BLANK = /^[ \t]*$/;
 
-    const bullet = /^ {0,3}(?:[-+*]|\d{1,9}[.)])(?: {1,4}|$)/.exec(content.slice(margin));
-    if (bullet) {
-      margin += bullet[0].length;
-      margins.push(margin);
-      paragraph = false;
-    }
-    const relative = content.slice(margin);
-    const open = fenceOf(relative);
-    if (open && (open[1][0] !== '`' || !open[2].includes('`'))) {
-      fence = { margin, marker: open[1] };
-      paragraph = false;
-      return '';
-    }
-    if (!paragraph && /^ {4}/.test(relative)) {
-      codeIndent = margin + 4;
-      return '';
-    }
-    paragraph = !/^ {0,3}#{1,6}(?: |$)/.test(relative);
-    return line;
-  });
+// Markdown 的區塊起點優先於一併檢查相鄰文字行。
+const HEADING = /^ {0,3}#{1,6}(?:[ \t]|$)/;
+const UNDERLINE = /^ {0,3}(?:=+|-+)[ \t]*$/;
+const THEMATIC_BREAK = /^ {0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$/;
+const LIST_ITEM = /^ {0,3}(?:[-+*]|\d{1,9}[.)])(?=[ \t]|$)/;
+const QUOTE = /^ {0,3}>[ \t]?/;
+const HTML_COMMENT = /^ {0,3}<!--/;
+const INDENTED = /^ {4}/;
+const TABLE_DELIMITER = /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
+
+/** 無標記的續行只有在段落仍開啟、該行未開新區塊時才屬於原容器。 */
+function canContinue(text) {
+  return !BLANK.test(text) && !HEADING.test(text) && !UNDERLINE.test(text)
+    && !THEMATIC_BREAK.test(text) && !LIST_ITEM.test(text) && !QUOTE.test(text) && !HTML_COMMENT.test(text) && !fenceOf(text);
 }
 
-/** 遮蔽跳脫的 Markdown 符號與成對的 inline code，保留原行號。 */
-function withoutInlineCode(lines) {
-  const content = lines.join('\n').replace(/\\[\\`*_\[\]()!]/g, '  ');
-  const runs = [...content.matchAll(/`+/g)];
-  let start = 0;
-  let output = '';
-  for (let i = 0; i < runs.length; i++) {
-    const first = runs[i];
-    let close = i + 1;
-    while (close < runs.length && runs[close][0].length !== first[0].length) close++;
-    if (close === runs.length) continue;
-    const end = runs[close].index + runs[close][0].length;
-    const span = content.slice(first.index, end);
-    if (/\n[ \t]*\n/.test(span)) continue;
-    output += content.slice(start, first.index) + span.replace(/[^\n]/g, ' ');
-    start = end;
-    i = close;
+/** 取出已開啟容器後的文字，並回報段落續行是否省略了容器標記。 */
+function continueContainers(line, state) {
+  let text = expandPrefix(line);
+  for (const [index, container] of state.containers.entries()) {
+    const prefix = container === 'quote' ? QUOTE.exec(text)?.[0] : ' '.repeat(container);
+    if (prefix && (text.startsWith(prefix) || (container !== 'quote' && BLANK.test(text)))) {
+      text = text.slice(prefix.length);
+      continue;
+    }
+    if (state.paragraph && canContinue(text)) return { text, lazy: true };
+    state.containers.length = index;
+    state.paragraph = false;
+    state.columns = 0;
+    state.literal = null;
+    break;
   }
-  return (output + content.slice(start)).split('\n');
+  return { text, lazy: false };
+}
+
+/** 開啟新的引文與列表容器，保留容器內的原始縮排。 */
+function openContainers(content, state) {
+  let text = content;
+  while (!THEMATIC_BREAK.test(text)) {
+    const quote = QUOTE.exec(text)?.[0];
+    const item = quote ? undefined : LIST_ITEM.exec(text)?.[0];
+    if (!quote && !item) break;
+    state.paragraph = false;
+    state.columns = 0;
+    if (quote) {
+      state.containers.push('quote');
+      text = text.slice(quote.length);
+      continue;
+    }
+    const remainder = text.slice(item.length);
+    const padding = /^ */.exec(remainder)[0].length;
+    const inner = !BLANK.test(remainder) && padding <= 4 ? padding : 1;
+    state.containers.push(item.length + inner);
+    text = remainder.slice(inner);
+    state.emptyItem = BLANK.test(text) ? state.containers.length : 0;
+  }
+  return text;
+}
+
+/** 標記行沒有內容，且下一行是空行時，關閉該列表項。 */
+function closeEmptyItem(text, state) {
+  if (BLANK.test(text) && state.emptyItem === state.containers.length) state.containers.pop();
+  state.emptyItem = 0;
+}
+
+/** 略過已開啟的程式碼或 HTML 註解，直到各自的區塊終點。 */
+function consumeLiteral(text, state) {
+  if (state.literal === 'comment') {
+    if (text.includes('-->')) state.literal = null;
+    return true;
+  }
+  if (state.literal === 'indent') {
+    if (BLANK.test(text) || INDENTED.test(text)) return true;
+    state.literal = null;
+    return false;
+  }
+  const fence = state.literal;
+  if (!fence) return false;
+  const close = fenceOf(text);
+  if (close?.[1][0] === fence[0] && close[1].length >= fence.length && BLANK.test(close[2])) state.literal = null;
+  return true;
+}
+
+/** 只讓非空文字區塊進入行內語法檢查。 */
+function bodyLine(line, state) {
+  const { text: content, lazy } = continueContainers(line, state);
+  if (state.emptyItem) closeEmptyItem(content, state);
+  if (consumeLiteral(content, state)) return null;
+  const text = openContainers(content, state);
+  const fence = fenceOf(text);
+  const opensComment = HTML_COMMENT.test(text);
+  if (fence && (fence[1][0] !== '`' || !fence[2].includes('`'))) state.literal = fence[1];
+  else if (!state.paragraph && INDENTED.test(text)) state.literal = 'indent';
+  else if (opensComment && !text.includes('-->')) state.literal = 'comment';
+  if (state.literal || opensComment || BLANK.test(text) || THEMATIC_BREAK.test(text) || (state.paragraph && UNDERLINE.test(text))) {
+    state.paragraph = false;
+    state.columns = 0;
+    return null;
+  }
+  const heading = HEADING.test(text);
+  if (heading) state.columns = 0;
+  const continuesParagraph = state.paragraph;
+  state.paragraph = !heading && !state.columns;
+  return { text, startsBlock: !continuesParagraph || !state.paragraph, lazy, columns: state.columns };
+}
+
+/** 依未跳脫的直線切分表格的一列，略過兩端的外框。 */
+function tableCells(row) {
+  const text = row.replace(/^[ \t]+|[ \t]+$/g, '');
+  const borders = [...text.matchAll(/\\.|\|/g)].filter(([token]) => token === '|').map(({ index }) => index);
+  const cells = [...borders, text.length].map((end, number) => text.slice(number ? borders[number - 1] + 1 : 0, end));
+  if (borders[0] === 0) cells.shift();
+  if (borders.at(-1) === text.length - 1) cells.pop();
+  return cells;
+}
+
+/** 計算分隔列宣告的欄數。未與上一行的表頭構成表格時回傳 0。 */
+function tableColumns(line, header) {
+  if (!line || line.startsBlock || line.lazy || header === undefined || !TABLE_DELIMITER.test(line.text)) return 0;
+  if (INDENTED.test(line.text) || INDENTED.test(header)) return 0;
+  const { length } = tableCells(line.text);
+  return length === tableCells(header).length ? length : 0;
+}
+
+/** 將表格的一列分成各自檢查的格，略過超出表頭欄數的格。 */
+function* rowBlocks(row, columns, firstLine) {
+  for (const text of tableCells(row).slice(0, columns)) yield { text, firstLine };
+}
+
+/** 以空行、程式碼、Markdown 容器邊界及表格的格分開正文區塊，保留區塊起始行號。 */
+function* bodyBlocks(lines, bodyStart) {
+  // - containers 由外到內排列。列表記住續行縮排。
+  // - literal 記住程式碼 fence 的標記，或 indent 與 comment 兩種字面區塊。
+  // - paragraph 表示段落仍可續行。
+  // - columns 是目前表格的欄數，0 表示不在表格內。
+  // - emptyItem 是剛開啟的空列表項所在的容器深度，0 表示沒有。
+  const state = { containers: [], literal: null, paragraph: false, columns: 0, emptyItem: 0 };
+  let block = [];
+  let firstLine = bodyStart + 1;
+  for (let index = bodyStart; index < lines.length; index++) {
+    const line = bodyLine(lines[index], state);
+    const columns = tableColumns(line, block.at(-1));
+    const header = columns ? block.pop() : undefined;
+    if (!line || line.startsBlock || columns) {
+      yield { text: block.join('\n'), firstLine };
+      block = [];
+      firstLine = index + 1;
+    }
+    if (columns) {
+      Object.assign(state, { columns, paragraph: false });
+      yield* rowBlocks(header, columns, index);
+    } else if (line?.columns) {
+      yield* rowBlocks(line.text, line.columns, index + 1);
+    } else if (line) {
+      block.push(line.text);
+    }
+  }
+  yield { text: block.join('\n'), firstLine };
 }
 
 /** 判斷正文連結是否指向 repository 內的另一份設計文件。 */
@@ -227,22 +303,24 @@ function isOtherDesignLink(target, file) {
   return resolved !== file && resolved !== '..' && !resolved.startsWith('../') && isDesignFile(path.posix.basename(resolved));
 }
 
-/** 檢查正文的設計文件 inline links 與斜體用途。 */
-function checkBody(lines, { file, labels, bodyStart }, report) {
-  const body = withoutInlineCode(withoutCodeBlocks(lines.slice(bodyStart)));
-  body.forEach((line, index) => {
-    const lineNumber = bodyStart + index + 1;
-    for (const match of line.matchAll(INLINE_LINK)) {
-      if (isOtherDesignLink(match[1] ?? match[2], file)) report('design document link belongs in the relation header', lineNumber);
+/** 依符號起點的順序回報正文區塊的違規連結和斜體。 */
+function checkBodyBlock({ text, firstLine }, { file, labels }, report) {
+  const { links, emphasis } = scanInlineMarkdown(text);
+  const errors = [];
+  for (const { start, target } of links) {
+    if (isOtherDesignLink(target, file)) errors.push({ start, message: 'design document link belongs in the relation header' });
+  }
+  for (const { start, end, char, combined } of emphasis) {
+    const label = text.slice(start + 1, end - 1);
+    if (char === '_' || combined) {
+      errors.push({ start, message: 'unsupported emphasis; use *label* for design document mentions' });
+    } else if (!labels.has(label)) {
+      errors.push({ start, message: 'unknown label "' + label.replaceAll('\n', ' ') + '" in body emphasis' });
     }
-    const text = line.replace(INLINE_LINK, match => match.slice(0, match.indexOf('](') + 1));
-    if (/(?<!\*)\*{3}(?!\*)(?=\S).*?(?<=\S)\*{3}(?!\*)|(?<![\p{L}\p{N}_])_(?!_|\s)[^_\n]+(?<=\S)_(?![\p{L}\p{N}_])/u.test(text)) {
-      report('unsupported emphasis; use *label* for design document mentions', lineNumber);
-    }
-    for (const [, label] of text.matchAll(/(?<!\*)\*(?!\*|\s)(.+?)(?<=\S)(?<!\*)\*(?!\*)/g)) {
-      if (!labels.has(label)) report('unknown label "' + label + '" in body emphasis', lineNumber);
-    }
-  });
+  }
+  for (const { start, message } of errors.sort((left, right) => left.start - right.start)) {
+    report(message, firstLine + text.slice(0, start).split('\n').length - 1);
+  }
 }
 
 /**
@@ -265,6 +343,6 @@ export function readRelationDocument(root, file, report) {
   const header = readHeader(lines, reportHere);
   if (!header) return null;
   const document = { file, ...header };
-  checkBody(lines, document, reportHere);
+  for (const block of bodyBlocks(lines, header.bodyStart)) checkBodyBlock(block, document, reportHere);
   return document;
 }

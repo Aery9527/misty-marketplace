@@ -576,6 +576,201 @@ test('list-relations 拒絕無法解析的區塊、錯誤的依賴，以及正�
   });
 });
 
+test('list-relations 依實際 Markdown 語法檢查正文連結與斜體', () => {
+  withDirectory(directory => {
+    write(directory, 'bd-topic.md', relationDocument({
+      parts: ['[來源](sd-source.md): 組成', '[目標](sd-target.md): 組成'],
+    }));
+    write(directory, 'sd-target.md', relationDocument());
+    const invalid = [
+      ['[目標](sd-target.md#section(a))', 'design document link'],
+      ['[目標](sd-target.md#section\\(a\\))', 'design document link'],
+      ['[目標 [API]](sd-target.md)', 'design document link'],
+      ['[目標](\nsd-target.md\n)', 'design document link'],
+      ['[目標\n文件](sd-target.md)', 'design document link'],
+      ['> [目標](\n> sd-target.md)', 'design document link'],
+      ['> [目標](\nsd-target.md)', 'design document link'],
+      ['- [目標](\nsd-target.md)', 'design document link'],
+      ['- > [目標](\n  > sd-target.md)', 'design document link'],
+      ['> - [目標](\n>   sd-target.md)', 'design document link'],
+      ['[目標](sd-target.md "含反引號 `") 之後 `字面', 'design document link'],
+      ['[目標](sd-target&#46;md)', 'design document link'],
+      ['[目標](sd-target&#x2e;md)', 'design document link'],
+      ['[目標](sd-target&period;md)', 'design document link'],
+      ['[目標](<sd-target.md> "title")', 'design document link'],
+      ['[目標](dir(a(b))/sd-target.md)', 'design document link'],
+      ['*unknown\nlabel*', 'unknown label'],
+      ['_unknown_label_', 'unsupported emphasis'],
+      ['**有粗體的 *目標* 在這裡**', 'unsupported emphasis'],
+    ];
+    for (const [body, diagnostic] of invalid) {
+      const document = relationDocument({ depends: ['[目標](sd-target.md): 提供能力'], body });
+      write(directory, 'sd-source.md', document);
+      const result = relations(directory);
+      assert.equal(result.status, 1, body);
+      assert.match(result.stderr, new RegExp('^ERROR sd-source\\.md:10: ' + diagnostic), body);
+    }
+
+    const body = [
+      '依 *目標* 處理。**重點**。__其他重點__。a_b_c。',
+      '[程式 [API]](code(a).mjs#has_underscores)',
+      '`[目標](sd-target.md#section(a))` 及 \\[目標](sd-target.md)。',
+      '![圖片](sd-target.md) 與 [外部](https://example.org/sd-target.md#section(a))。',
+      '[同檔](sd-source.md&#35;說明) 與 [程式](sd-target\\&#46;md)。',
+      '*[source*](code.mjs) 與 [*目標*](code.mjs)。',
+      '<!-- [目標](sd-target.md)', '*未宣告* -->', '',
+      '文字中的 <!-- [目標](sd-target.md) -->。',
+      '外部 <https://example.org/[目標](sd-target.md)>。',
+      '- > ~~~markdown', '  > [目標](sd-target.md)', '  > ~~~',
+      '[跨行假連結](', '', 'sd-target.md)',
+      '--', '*未閉合斜體', '', '下一段的星號*',
+      '', '*小標題', '---', '普通文字*',
+      '', '*分隔線之前', '***', '分隔線之後*',
+      '', '---', '    [縮排程式碼](sd-target.md)',
+      '', '[目標](<sd-target.md>"title")',
+      '', '[外層 [內層](code.mjs)](sd-target.md)',
+      '', '*標題內的星號', '===', '標題後的星號*',
+      '', 'a**b*c',
+    ].join('\n');
+    write(directory, 'sd-source.md', relationDocument({ depends: ['[目標](sd-target.md): 提供能力'], body }));
+    const result = relations(directory);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, '');
+  });
+});
+
+/**
+ * 逐筆檢查正文案例的診斷行號與種類。
+ *
+ * @param {Array<[string, number?, string?]>} cases 正文、診斷行號與訊息開頭。只有正文時，預期檢查通過。
+ */
+function assertBodyCases(cases) {
+  withDirectory(directory => {
+    write(directory, 'bd-topic.md', relationDocument({
+      parts: ['[來源](sd-source.md): 組成', '[目標](sd-target.md): 組成'],
+    }));
+    write(directory, 'sd-target.md', relationDocument());
+    for (const [body, line, diagnostic] of cases) {
+      write(directory, 'sd-source.md', relationDocument({ depends: ['[目標](sd-target.md): 提供能力'], body }));
+      const { status, stderr } = relations(directory);
+      assert.equal(status, Number(line !== undefined), body + '\n' + stderr);
+      if (line === undefined) assert.equal(stderr, '', body);
+      else assert.match(stderr, new RegExp('^ERROR sd-source\\.md:' + line + ': ' + diagnostic + '[^\\n]*\\n$'), body);
+    }
+  });
+}
+
+test('list-relations 逐格檢查表格', () => {
+  const link = 'design document link';
+  const label = 'unknown label';
+  assertBodyCases([
+    ['| 排程 | 用途 |\n|---|---|\n| */5 | a |\n| 0/* | b |'],
+    ['排程 | 用途\n--- | ---\n*/5 | a\n0/* | b'],
+    ['| a | b |\n|---|---|\n| *目標 | 目標* |'],
+    ['| *a | b* |\n|:-:|--:|'],
+    ['- 項目\n\n  | a |\n  |---|\n  | */5 |\n  | 0/* |'],
+    ['> | a |\n> |---|\n> | */5 |\n> | 0/* |'],
+    ['> | a |\n> |---|\n*文字\n> 引文*'],
+    ['| a |\n|---|\n| *目標* |'],
+    ['| a |\n|---|\n| x | [目標](sd-target.md) |'],
+    ['| a |\n|---|\nx\\\\|[目標](sd-target.md)'],
+    ['| a |\n|---|\n| `[目標](sd-target.md) \\| ` |'],
+    ['| a |\n|---|\n| *x |\n\n文字*'],
+    ['| a |\n|---|\n| *x |\n# 標題*'],
+    ['| a |\n|---|\n| *x* |', 12, label],
+    ['| *x* |\n|---|\n| a |', 10, label],
+    ['| a |\n|---|\n| [目標](sd-target.md) |', 12, link],
+    ['| a |\n|---|\n| 5` |\n| [目標](sd-target.md) |\n| 6` |', 13, link],
+    ['文字 *x*\n| a |\n|---|\n| b |', 10, label],
+    ['| a |\n|---|\n| b |\n\n[目標](sd-target.md)', 14, link],
+    ['| a | b |\n|---|\n| *x | y* |', 12, label],
+    ['| a |\n|---|\nx\\|[目標](sd-target.md)', 12, link],
+    ['|\n|---|\nx | [目標](sd-target.md)', 12, link],
+    ['| a |\n    |---|\nx | [目標](sd-target.md)', 12, link],
+    ['| a |\n|\u00a0---|\nx | [目標](sd-target.md)', 12, link],
+    ['a\n    :---\nx | [目標](sd-target.md)', 12, link],
+    ['z\n    a\n|---|\nx | [目標](sd-target.md)', 13, link],
+    ['z\n   a\n   |---|\nx | [目標](sd-target.md)'],
+    ['| a |\n|---|\n\u00a0\nx | [目標](sd-target.md)'],
+    ['> | a |\n|---|\n> x | [目標](sd-target.md)', 12, link],
+    ['> | a |\n> |---|\nx | [目標](sd-target.md)', 12, link],
+    ['- | a |\n  |---|\n- x | [目標](sd-target.md)', 12, link],
+    ['| a |\n|---|\n- x | [目標](sd-target.md)', 12, link],
+    ['| a |\n|---|\n# x | [目標](sd-target.md)', 12, link],
+    ['| a |\n|---|\n| b |\n    | *x* |'],
+    ['| a |\n|---|\n    x\nb | c\n--- | ---\nx | [目標](sd-target.md)', 15, link],
+    ['> x\n| a |\n> |---|\n> x | [目標](sd-target.md)'],
+  ]);
+});
+
+test('list-relations 依實際欄位處理 tab 與空列表項', () => {
+  const link = 'design document link';
+  assertBodyCases([
+    ['-\t [目標](sd-target.md)', 10, link],
+    ['-\ta\n\n\t[目標](sd-target.md)', 12, link],
+    ['-\ta\n\t-\tb\n\n\t\t[目標](sd-target.md)', 13, link],
+    ['> \t[目標](sd-target.md)', 10, link],
+    ['>\t-\ta\n>\n>\t\t[目標](sd-target.md)', 12, link],
+    ['-\t\u00a0>     [目標](sd-target.md)', 10, link],
+    ['- a\n\n  [目標](sd-target.md)', 12, link],
+    ['-\t  [目標](sd-target.md)'],
+    ['>\t  [目標](sd-target.md)'],
+    ['1.\t\n\n\t[目標](sd-target.md)'],
+    ['> -\n>\n>       [目標](sd-target.md)'],
+    ['- a\n\n  > -\n\n    [目標](sd-target.md)', 14, link],
+    ['-\n  [目標](sd-target.md)', 11, link],
+    ['1.\n   [目標](sd-target.md)', 11, link],
+    ['-   \n      [目標](sd-target.md)'],
+    ['-\n  \u00a0\n\t[目標](sd-target.md)', 12, link],
+    ['- \u00a0\n\n\t[目標](sd-target.md)', 12, link],
+    ['1. a\n\n   [目標](sd-target.md)', 12, link],
+    ['-\n  a\n\n  [目標](sd-target.md)', 13, link],
+  ]);
+});
+
+test('list-relations 略過行內 HTML 標籤的屬性', () => {
+  const link = 'design document link';
+  assertBodyCases([
+    ['x <span title="[a [b]](sd-target.md)">y</span>'],
+    ["x <span title='*a*'>y</span>"],
+    ['x <a id="*x*"></a>'],
+    ['x <br title="跨行\n*a*" />'],
+    ['x <b z=a\u00a0! title="[目標](sd-target.md)">'],
+    ['x <kbd>*目標*</kbd>'],
+    ['x <b>[目標](sd-target.md)</b>', 10, link],
+    ['x < b [目標](sd-target.md) >', 10, link],
+    ['x <b\u00a0title="[目標](sd-target.md)">', 10, link],
+  ]);
+  withDirectory(directory => {
+    write(directory, 'sd-target.md', relationDocument());
+    const description = '<span title="[a [b]](notes.md)">';
+    write(directory, 'bd-topic.md', relationDocument({ parts: ['[目標](sd-target.md): ' + description] }));
+    assert.deepEqual(relations(directory), {
+      status: 0, stderr: '', stdout: 'bd-topic.md\tparts\tsd-target.md\t' + description + '\n',
+    });
+  });
+});
+
+test('list-relations 只將標頭說明中的實際連結算成第二個連結', () => {
+  withDirectory(directory => {
+    write(directory, 'sd-target.md', relationDocument());
+    const cases = [
+      ['詳見 [文件 [API]](notes.md)', true],
+      ['詳見 [文件](notes.md#section(a))', true],
+      ['語法為 `[文件](notes.md)`', false],
+      ['顯示 \\[文件](notes.md)', false],
+      ['文字 <!-- [文件](notes.md) -->', false],
+    ];
+    for (const [description, invalid] of cases) {
+      write(directory, 'bd-topic.md', relationDocument({ parts: ['[目標](sd-target.md): ' + description] }));
+      const result = relations(directory);
+      assert.equal(result.status, Number(invalid), description);
+      if (invalid) assert.match(result.stderr, /^ERROR bd-topic\.md:4: .*second link/);
+      else assert.equal(result.stderr, '');
+    }
+  });
+});
+
 test('list-relations 在 leaf 升格時查到重新接線，並拒絕遺留在 overview 的依賴', () => {
   withDirectory(directory => {
     write(directory, 'bd-topic.md', relationDocument({ parts: [
