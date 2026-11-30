@@ -145,6 +145,6 @@ node <skill-root>/scripts/list-plans.mjs <repository-root>
 Not every code change arrives through a phase. When one does not, the documents
 still MUST NOT be left describing something the code no longer does.
 
-- Before changing existing code, look for an `sd-*.md` in its folder. Where the change reaches past the module, run `-a <document> -f pu <repository-root>` and use each relation's reason to select affected documents. Follow [Query and Adoption](#query-and-adoption) on failure.
+- Before changing existing code, look for an `sd-*.md` in its folder. If you find one, run `-a <document> -f pu <repository-root>` and use each relation's reason to select affected documents. Follow [Query and Adoption](#query-and-adoption) on failure.
 - After the change, check each one found against what the code now does, and correct every statement that has stopped being true.
 - Where the change moved the module boundary or altered behavior a caller can observe, correcting the prose is not enough — that is a design change, so return to Phase 1 rather than quietly reshaping the document to fit what was just written.
