@@ -1,7 +1,7 @@
 # log 範例
 
 - 以下範例使用 Go 標準函式庫的 `log`，請依目標語言與專案的 log API 調整寫法。
-- 每個章節是一個情境：先列調整前的寫法，再列調整後的寫法。只有一行的程式碼區塊是函式內的一個敘述，不是完整的檔案。
+- 每個章節是一個情境：先列調整前的寫法，再列調整後的寫法。只有一行的程式碼區塊是 func 內的一個敘述，不是完整的檔案。
 - `log` 的預設設定會在每一筆訊息前加上日期與時間；以下說明的格式是訊息本身。
 
 ## 固定欄位位置
@@ -41,6 +41,8 @@ import (
 )
 
 // RequestCounter 統計處理入口收到的請求數，分區間輸出。
+//
+//   - 可由多個 goroutine 同時使用。
 type RequestCounter struct {
 	count atomic.Int64 // 目前區間收到的請求數。
 }
@@ -52,7 +54,7 @@ func (counter *RequestCounter) Increment() {
 
 // Flush 輸出目前區間的請求數，並開始下一個區間。
 //
-//   - 呼叫時序：必須定時呼叫，例如每 5 秒一次。
+//   - 呼叫時機：必須定時呼叫，例如每 5 秒一次。
 //   - 兩次呼叫之間收到的請求算作一個區間；每筆請求只計入一個區間。
 func (counter *RequestCounter) Flush() {
 	log.Printf("Request ALL %d", counter.count.Swap(0))
