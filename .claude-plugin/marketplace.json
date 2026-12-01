@@ -4,7 +4,7 @@
     "name": "Aery Lin"
   },
   "metadata": {
-    "description": "軟體開發用的 AI Agent Skills：架構設計提示與具體實作規則、設計文件驅動的 TDD 流程、Markdown 撰寫、專案文件結構與 Windows 腳本規範。",
+    "description": "Claude Code 與 Codex 適用的 AI Agent Skills marketplace：架構設計提示與程式碼實作規則、設計文件驅動的 SBE／TDD 開發與效能驗證、Git 提交與版本發布流程、Markdown 撰寫、專案 agent 文件結構與 Windows 腳本規範。",
     "version": "5.0.0"
   },
   "plugins": [
