@@ -1,6 +1,6 @@
 {
   "name": "misty-dev",
-  "version": "5.0.0",
+  "version": "6.0.0",
   "description": "Language-agnostic software design and implementation skills packaged for Codex.",
   "author": {
     "name": "Aery Lin"
@@ -16,8 +16,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Misty Dev",
-    "shortDescription": "Architecture cues, implementation rules, and design-driven development.",
-    "longDescription": "Packages the Misty developer bundle for Codex, including architecture and design cues, concrete implementation rules, and the design-document to TDD workflow.",
+    "shortDescription": "Implementation rules and design-driven development.",
+    "longDescription": "Packages the Misty developer bundle for Codex, including concrete implementation rules, design-driven SBE and TDD, performance verification, and Git commit and release workflows.",
     "developerName": "Aery Lin",
     "category": "Developer Tools"
   }
