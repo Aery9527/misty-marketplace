@@ -44,8 +44,8 @@ Design documents define module boundaries and behavior; implementation detail li
 - File name: `bd-<role>-<topic>.md`. (bd = Business Design) A topic name MAY end in `-plan` or `-perf`.
 - Purpose: describe by topic what the system delivers and how the pieces combine to deliver it. A topic can be a business requirement, an architectural account, or an end-to-end data flow. Its Mermaid diagram MUST show structural roles and the rules governing their relationships.
 - Location: always the `docs/` at a scope root, e.g. the repository root, or a submodule root in a monorepo.
-    - The child `bd` of an `atlas` MAY go into a folder named after that `atlas`: the folder sits beside the `atlas` file and has its file name without `.md`, e.g. the child `bd` of `docs/bd-atlas-web.md` go into `docs/bd-atlas-web/`.
-    - That folder MUST hold only `bd` documents that the `parts` of that `atlas` link to.
+    - An `atlas` directly in `docs/` MAY group its child `bd` in a sibling folder named after its file without `.md`. For example, the children of `docs/bd-atlas-web.md` can go into `docs/bd-atlas-web/`.
+    - The atlas folder MUST contain only regular `bd` files linked directly by that atlas's `parts`. It MUST NOT contain subdirectories, including empty or excluded directories.
     - A `map` that no `atlas` links to stays directly in `docs/`.
 - Roles:
     - `atlas`: its `parts` hold `bd` only. It describes what holds between them. It MUST NOT link to an `sd` directly; every `sd` of its subject MUST be linked from a map below it. It serves two cases:
@@ -115,7 +115,7 @@ Design documents define module boundaries and behavior; implementation detail li
     - `depends` between `sd` documents may cross scopes.
     - Root `bd` may depend on other root `bd`, and submodule `bd` may depend on other submodule `bd` across directories. MUST NOT join root and submodule `bd` with `depends`.
 - `parts` MUST identify the concrete nodes one level below in the document graph. See the [assembly writing rules](references/phase1-design.md#writing-rules--assembly-document).
-- The script verifies that the file name of each document and of each planned target states a role, that the role agrees with the document's `parts` and partial marker, that both ends of a `depends` are the same file kind, that a leaf depends on leaves only, that a partial leaf declares no `depends`, that neither `parts` nor `depends` forms a cycle, and that every document in an atlas folder is a `bd` that the `parts` of that atlas link to. Phase 1 verifies what the script does not: the scope of each link, the dependencies between `bd` documents, and that no `depends` joins documents above or below each other along `parts`.
+- The script verifies that the file name of each document and of each planned target states a role, that the role agrees with the document's `parts` and partial marker, that both ends of a `depends` are the same file kind, that a leaf depends on leaves only, that a partial leaf declares no `depends`, and that neither `parts` nor `depends` forms a cycle. It also checks every direct entry in each scanned atlas folder against the folder rules above. Phase 1 verifies what the script does not: the scope of each link, the dependencies between `bd` documents, and that no `depends` joins documents above or below each other along `parts`.
 
 ### Query and Adoption
 

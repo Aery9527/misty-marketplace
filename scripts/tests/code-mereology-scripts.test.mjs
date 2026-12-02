@@ -1000,7 +1000,8 @@ test('list-relations 略過巢狀程式碼並保留列表、引用和後續正�
 test('list-relations 驗證 atlas 資料夾中的文件都是該 atlas 的組成', () => {
   withDirectory(directory => {
     const stray = 'a document in an atlas folder must be an assembly that is a part of ';
-    write(directory, 'docs/bd-atlas-system.md', relationDocument({ parts: ['[後端](bd-atlas-system/bd-map-backend.md): 一組'] }));
+    const atlas = 'docs/bd-atlas-system.md';
+    write(directory, atlas, relationDocument({ parts: ['[後端](bd-atlas-system/bd-map-backend.md): 一組'] }));
     write(directory, 'docs/bd-atlas-system/bd-map-backend.md', relationDocument({ parts: ['[讀取](../../sd-leaf-reader.md): 組成'] }));
     write(directory, 'docs/bd-map-other.md', relationDocument({ parts: ['[快取](../packages/bd-atlas-cache/sd-leaf-cache.md): 組成'] }));
     write(directory, 'sd-leaf-reader.md', relationDocument());
@@ -1009,21 +1010,69 @@ test('list-relations 驗證 atlas 資料夾中的文件都是該 atlas 的組成
       status: 0, stderr: '', stdout: 'docs/bd-atlas-system.md\tparts\tdocs/bd-atlas-system/bd-map-backend.md\t一組\n',
     });
     const cases = {
-      'docs/bd-atlas-system/bd-map-stray.md': 'docs/bd-atlas-system.md',
+      'docs/bd-atlas-system/bd-map-stray.md': atlas,
       'docs/bd-atlas-missing/bd-map-lost.md': 'docs/bd-atlas-missing.md',
     };
-    for (const [file, atlas] of Object.entries(cases)) {
+    for (const [file, owner] of Object.entries(cases)) {
       const target = write(directory, file, relationDocument());
       const result = relations(directory);
       assert.equal(result.status, 1, file);
-      assert.equal(result.stderr, 'ERROR ' + file + ': ' + stray + atlas + '\n');
+      assert.equal(result.stderr, 'ERROR ' + file + ': ' + stray + owner + '\n');
       fs.unlinkSync(target);
     }
+
     const misplaced = 'docs/bd-atlas-system/sd-leaf-misplaced.md';
     write(directory, misplaced, relationDocument());
     write(directory, 'docs/bd-map-other.md', relationDocument({ parts: [
       '[快取](../packages/bd-atlas-cache/sd-leaf-cache.md): 組成', '[誤放](bd-atlas-system/sd-leaf-misplaced.md): 組成',
     ] }));
-    assert.equal(relations(directory).stderr, 'ERROR ' + misplaced + ': ' + stray + 'docs/bd-atlas-system.md\n');
+    assert.equal(relations(directory).stderr, 'ERROR ' + misplaced + ': ' + stray + atlas + '\n');
+  });
+});
+
+test('list-relations 拒絕 atlas 資料夾中的一般檔案與子資料夾', () => {
+  withDirectory(directory => {
+    const atlas = 'docs/bd-atlas-system.md';
+    const backend = '[後端](bd-atlas-system/bd-atlas-backend.md): 一組';
+    const child = 'docs/bd-atlas-system/bd-atlas-backend.md';
+    const childDesign = relationDocument({ parts: ['[API](../bd-map-api.md): 一組'] });
+    write(directory, atlas, relationDocument({ parts: [backend] }));
+    write(directory, child, childDesign);
+    write(directory, 'docs/bd-map-api.md', relationDocument());
+    assert.equal(relations(directory).status, 0);
+
+    const cases = {
+      'docs/bd-atlas-system/notes.md': atlas,
+      'docs/bd-atlas-system/bd-notes.txt': atlas,
+      'docs/bd-atlas-orphan/notes.md': 'docs/bd-atlas-orphan.md',
+    };
+    for (const [file, owner] of Object.entries(cases)) {
+      const target = write(directory, file, '# 筆記\n');
+      const result = relations(directory);
+      assert.equal(result.status, 1, file);
+      assert.equal(result.stderr, 'ERROR ' + file + ': a document in an atlas folder must be an assembly that is a part of ' + owner + '\n');
+      fs.unlinkSync(target);
+    }
+
+    write(directory, child, '缺少標題\n');
+    const invalidHeader = relations(directory);
+    assert.equal(invalidHeader.status, 1);
+    assert.equal(invalidHeader.stderr, 'ERROR ' + child + ': missing relation header: expected an H1 heading\n');
+    write(directory, child, childDesign);
+
+    const folder = 'docs/bd-atlas-system/extra';
+    const folderError = 'ERROR ' + folder + ': an atlas folder cannot contain subdirectories\n';
+    fs.mkdirSync(path.join(directory, folder));
+    const empty = relations(directory);
+    assert.equal(empty.status, 1);
+    assert.equal(empty.stderr, folderError);
+    const config = write(directory, 'docs/code-mereology.json', JSON.stringify({ exclude: [folder] }));
+    assert.equal(relations(directory).stderr, folderError);
+    fs.unlinkSync(config);
+    write(directory, folder + '/bd-map-extra.md', relationDocument());
+    write(directory, atlas, relationDocument({ parts: [backend, '[其他](bd-atlas-system/extra/bd-map-extra.md): 另一組'] }));
+    const result = relations(directory);
+    assert.equal(result.status, 1);
+    assert.equal(result.stderr, folderError);
   });
 });

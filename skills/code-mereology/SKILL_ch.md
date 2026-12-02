@@ -41,8 +41,8 @@ description: >-
 - 檔名規則：`bd-<角色>-<主題>.md`。(bd = Business Design) 主題名稱可以 `-plan` 或 `-perf` 結尾。
 - 核心功能：用主題描述系統交付了些什麼、各部分如何組合起來交付它。主題可以是一項業務需求、一段架構說明或一條端到端的 data flow。Mermaid 圖必須呈現結構角色及其關係規則。
 - 文件位置：皆放在 scope 根目錄下的 `docs/` 中，例如 repository 根目錄或 monorepo 中的 submodule 根目錄。
-    - `atlas` 的子 `bd` 可以放進以該 `atlas` 命名的資料夾：資料夾放在 `atlas` 檔案的旁邊，名稱是它的檔名去掉 `.md`，例如 `docs/bd-atlas-web.md` 的子 `bd` 放在 `docs/bd-atlas-web/`。
-    - 這個資料夾只能放該 `atlas` 的 `parts` 連到的 `bd`。
+    - 直接放在 `docs/` 的 `atlas` 可以將子 `bd` 放進同層資料夾，名稱取自 `atlas` 檔名去掉 `.md`。例如 `docs/bd-atlas-web.md` 的子 `bd` 可以放在 `docs/bd-atlas-web/`。
+    - Atlas 資料夾只能放該 atlas 的 `parts` 直接連到的 `bd` 一般檔案。嚴禁放入子資料夾，空資料夾和排除掃描的資料夾也在此限。
     - 沒有被任何 `atlas` 連到的 `map` 直接放在 `docs/`。
 - 角色區分：
     - `atlas`：`parts` 只有 `bd`，描述這些 `bd` 之間成立的事。它嚴禁直接連到 `sd`；其主題中的每份 `sd` 都必須由它之下的某份 map 連到。它用在兩種情況：
@@ -112,7 +112,7 @@ description: >-
     - `sd` 之間的 `depends` 可以跨 scope。
     - Root 層的 `bd` 可以互相依賴，同為 submodule 層的 `bd` 可以跨目錄依賴。Root 與 submodule 的 `bd` 嚴禁用 `depends` 相連。
 - `parts` 必須列出文件圖中的下一層實際節點。詳見[組裝文件撰寫規則](references/phase1-design_ch.md#撰寫規則--組裝文件)。
-- 腳本驗證每份文件與每個規劃中目標的檔名都寫出角色、角色與文件的 `parts` 及 partial 標記相符、`depends` 兩端是同一種檔案、leaf 只依賴 leaf、partial leaf 沒有宣告 `depends`、`parts` 與 `depends` 都沒有循環相依，以及 atlas 資料夾中的每份文件都是該 atlas 的 `parts` 連到的 `bd`。Phase 1 核對腳本不檢查的部分：每條連結的 scope、`bd` 之間的依賴，以及 `depends` 沒有連到沿 `parts` 的上下層。
+- 腳本驗證每份文件與每個規劃中目標的檔名都寫出角色、角色與文件的 `parts` 及 partial 標記相符、`depends` 兩端是同一種檔案、leaf 只依賴 leaf、partial leaf 沒有宣告 `depends`，以及 `parts` 與 `depends` 都沒有循環相依。腳本也依照上方的資料夾規則檢查每個受掃描 atlas 資料夾的所有直屬項目。Phase 1 核對腳本不檢查的部分：每條連結的 scope、`bd` 之間的依賴，以及 `depends` 沒有連到沿 `parts` 的上下層。
 
 ### 查詢與啟用
 
