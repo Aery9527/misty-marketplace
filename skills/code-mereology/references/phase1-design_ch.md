@@ -51,8 +51,8 @@
 
 ```mermaid
 flowchart TD
-    Api["api.#lt;module#gt;"] -->|"imports"| Service["service.#lt;module#gt;"]
-    Api -->|"imports"| Model["service.#lt;module#gt;.model"]
+    Api["api.#lt;module#gt;"] -->|"匯入"| Service["service.#lt;module#gt;"]
+    Api -->|"匯入"| Model["service.#lt;module#gt;.model"]
 ```
 
 ## 撰寫規則 — leaf

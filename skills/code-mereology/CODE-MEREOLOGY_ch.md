@@ -31,16 +31,16 @@
 
 ```mermaid
 flowchart TD
-    Design["Phase 1 — modular design<br/>documents and module boundaries"]
-    Spec["Phase 2 — SBE as failing tests<br/>examples become red tests"]
-    Build["Phase 3 — implementation<br/>turn them green, one at a time"]
-    Measure["Phase 4 — performance<br/>optional, any time later"]
-    Plan["Deferred change plan<br/>temporary intent outside the phases"]
+    Design["Phase 1<br/>模組化設計<br/>文件與模組邊界"]
+    Spec["Phase 2<br/>SBE 落成失敗測試<br/>範例變成紅燈測試"]
+    Build["Phase 3<br/>實作<br/>一次讓一個測試轉綠"]
+    Measure["Phase 4<br/>效能驗證<br/>選用，之後隨時可做"]
+    Plan["延後變更計畫<br/>階段之外的暫存意圖"]
 
-    Plan -.->|"user chooses to execute"| Design
-    Design -->|"user confirms each document"| Spec
-    Spec -->|"user confirms the failing tests"| Build
-    Build -.->|"if it is worth measuring"| Measure
+    Plan -.->|"使用者選擇執行"| Design
+    Design -->|"使用者確認每一份文件"| Spec
+    Spec -->|"使用者確認失敗測試"| Build
+    Build -.->|"值得量測時"| Measure
 
     classDef gated stroke:#1f6feb,stroke-width:2px
     classDef optional stroke:#797979,stroke-width:2px,stroke-dasharray:4 2
@@ -62,12 +62,12 @@ Phase 2 與 Phase 3 是每個 leaf 模組各跑一輪，而不是整棵樹跑一
 
 ```mermaid
 flowchart TD
-    subgraph TopicLayer["Topic layer — under docs/"]
+    subgraph TopicLayer["主題層 — 放在 docs/"]
         RootBd["bd-checkout.md"]
         SubBd["bd-payment.md"]
     end
 
-    subgraph ModuleLayer["Module layer — beside the code"]
+    subgraph ModuleLayer["模組層 — 放在程式旁邊"]
         Overview["sd-payment.md — overview"]
         Charge["sd-charge.md — leaf"]
         Risk["sd-risk.md — leaf"]
@@ -79,7 +79,7 @@ flowchart TD
     Overview --> Charge
     Overview --> Risk
     Charge --> Code
-    Charge -.->|"depends on"| Risk
+    Charge -.->|"依賴"| Risk
 
     classDef topic stroke:#1f6feb,stroke-width:2px
     classDef module stroke:#2ea043,stroke-width:2px
