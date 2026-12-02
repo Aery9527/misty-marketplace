@@ -16,7 +16,7 @@ const HEADER_ORDER = ['parts', 'depends', 'tags'];
 const RELATION_ITEM = /^ {2,}- \[([^\][\r\n]+)\]\(([^()\p{White_Space}\u001c-\u001f]+)\)([\p{White_Space}\u001c-\u001f]*\(planned\))?:(?: (.*))?$/u;
 
 // 檔名的第二段寫出文件的角色。
-const ROLE_NAME = /^(?:bd-(atlas|map)|sd-(branch|leaf))-.+\.md$/;
+const ROLE_NAME = /^(?:bd-(forest|tree)|sd-(bough|leaf))-.+\.md$/;
 
 /** 判斷一個實際檔名是否屬於文件關係圖。 */
 export function isDesignFile(name) {
@@ -27,7 +27,7 @@ export function isDesignFile(name) {
  * 從檔名取出文件的角色。
  *
  * @param {string} name 不含目錄的檔名，例如 `sd-leaf-reader.md`。
- * @returns {'atlas'|'map'|'branch'|'leaf'|undefined} 檔名沒有寫出角色時是 undefined。
+ * @returns {'forest'|'tree'|'bough'|'leaf'|undefined} 檔名沒有寫出角色時是 undefined。
  */
 export function roleOf(name) {
   const matched = ROLE_NAME.exec(name);

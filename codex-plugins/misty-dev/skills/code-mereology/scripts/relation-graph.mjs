@@ -8,13 +8,13 @@ export const TAG_NAME = /^[a-z0-9]+(?:-[a-z0-9]+){0,2}$/;
 
 // 有組成的角色各自可連到的檔案種類，以及連到其他種類時的診斷。leaf 沒有組成。
 const PART_RULES = {
-  atlas: { prefix: 'bd-', message: 'an atlas links to assembly documents only' },
-  map: { prefix: 'sd-', message: 'a map links to module documents only' },
-  branch: { prefix: 'sd-', message: 'a branch links to module documents only' },
+  forest: { prefix: 'bd-', message: 'a forest links to assembly documents only' },
+  tree: { prefix: 'sd-', message: 'a tree links to module documents only' },
+  bough: { prefix: 'sd-', message: 'a bough links to module documents only' },
 };
 
 // 必須有組成的角色，以及缺少組成時的診斷。
-const MISSING_PARTS = { atlas: 'an atlas must have parts', branch: 'a branch must have parts' };
+const MISSING_PARTS = { forest: 'a forest must have parts', bough: 'a bough must have parts' };
 
 /** 取出以正斜線表示的路徑中的檔名。 */
 function fileName(file) {
@@ -87,7 +87,7 @@ function dependencyIssue({ kind }, { document, target }) {
   const targetName = fileName(target);
   if (sourceName.slice(0, 2) !== targetName.slice(0, 2)) return 'dependency endpoints must have the same kind';
   if (sourceName.startsWith('bd-')) return null;
-  if (roleOf(sourceName) === 'leaf' && roleOf(targetName) === 'branch') return 'a leaf depends on leaves only';
+  if (roleOf(sourceName) === 'leaf' && roleOf(targetName) === 'bough') return 'a leaf depends on leaves only';
   if (document.partial) return 'a partial leaf cannot declare dependencies';
   return null;
 }
@@ -115,7 +115,7 @@ function checkRoles(nodes, report) {
     checkPlannedTargets(document, report);
     const role = roleOf(fileName(document.file));
     if (!role) {
-      report(document.file, 'file name states no role: expected bd-atlas-, bd-map-, sd-branch-, or sd-leaf-');
+      report(document.file, 'file name states no role: expected bd-forest-, bd-tree-, sd-bough-, or sd-leaf-');
       continue;
     }
     if (document.partial && role !== 'leaf') report(document.file, 'only a leaf can carry the partial marker');

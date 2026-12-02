@@ -154,6 +154,8 @@ overlay 之所以存在，是因為 Codex plugin 把 `scripts/`、`commands/`、
 檔案都住在 `skills/` 底下。`scripts/sync-codex-plugins.ps1` 會把 overlay 的內容複製到
 plugin root，並把 overlay 從 skill 複本中排除，方式與排除 `*_ch.md` 相同。
 
+- overlay 的[橋接執行階段設計](../../skills/claude/codex-plugin/docs/bd-tree-bridge-runtime.md)與各模組文件在來源標頭宣告關係。同步時將標頭一併帶入產物。[code-mereology 設定](../code-mereology.json)將該封裝目錄排除在文件掃描之外，讓每條來源關係只計算一次。
+
 [回到頂端](#快速導覽)
 
 ---

@@ -35,6 +35,7 @@ Design documents define module boundaries and behavior; implementation detail li
 - A `bd` document leads the reader from a topic down to the `sd` documents that describe features, and this builds the context of the whole system.
 - Other sections and the references call a `bd` an assembly document, and an `sd` a design document or a module document.
 - Every document carries one role, decided by what its `parts` hold, and the second segment of its file name states that role. A change of role renames the file. See [Role Change](references/phase1-design.md#role-change).
+- The forest metaphor names roles in the composition graph. A `tree` MAY link directly to a `leaf`, and trees for different topics MAY link to the same module through `parts`. Follow the [location rules for grouping under a forest](references/phase1-design.md#location-decision). Record capability dependencies in `depends`.
 - Both `bd` and `sd` start with a header in a fixed format. See [Content Rules](#content-rules). For what the `parts` and `depends` of the header may hold, see [Document Attributes](#document-attributes).
 - Each ordinary `sd` MUST be reachable along `parts` from a `bd`. The `sd-*-plan.md` and `sd-*-perf.md` companion files are exempt. Each partial leaf MUST have an incoming `parts` or `depends` from another document. Planned edges do not establish reachability.
 - MUST NOT form a cycle along `parts` or along `depends`.
@@ -44,14 +45,14 @@ Design documents define module boundaries and behavior; implementation detail li
 - File name: `bd-<role>-<topic>.md`. (bd = Business Design) A topic name MAY end in `-plan` or `-perf`.
 - Purpose: describe by topic what the system delivers and how the pieces combine to deliver it. A topic can be a business requirement, an architectural account, or an end-to-end data flow. Its Mermaid diagram MUST show structural roles and the rules governing their relationships.
 - Location: always the `docs/` at a scope root, e.g. the repository root, or a submodule root in a monorepo.
-    - An `atlas` directly in `docs/` MAY group its child `bd` in a sibling folder named after its file without `.md`. For example, the children of `docs/bd-atlas-web.md` can go into `docs/bd-atlas-web/`.
-    - The atlas folder MUST contain only regular `bd` files linked directly by that atlas's `parts`. It MUST NOT contain subdirectories, including empty or excluded directories.
-    - A `map` that no `atlas` links to stays directly in `docs/`.
+    - A `forest` directly in `docs/` MAY group its child `bd` in a sibling folder named after its file without `.md`. For example, the children of `docs/bd-forest-web.md` can go into `docs/bd-forest-web/`.
+    - The forest folder MUST contain only regular `bd` files linked directly by that forest's `parts`. It MUST NOT contain subdirectories, including empty or excluded directories.
+    - A `tree` that no `forest` links to stays directly in `docs/`.
 - Roles:
-    - `atlas`: its `parts` hold `bd` only. It describes what holds between them. It MUST NOT link to an `sd` directly; every `sd` of its subject MUST be linked from a map below it. It serves two cases:
+    - `forest`: its `parts` hold `bd` only. It describes what holds between them. It MUST NOT link to an `sd` directly; every `sd` of its subject MUST be linked from a tree below it. It serves two cases:
         - In one `docs/`, it links to the child `bd` that group its modules, e.g. one per layer.
         - At the repository root, a cross-submodule topic links to the participating submodule `bd` and reaches their modules through them.
-    - `map`: its `parts` hold `sd` only. It links to the `sd` in its own scope that take part in the topic.
+    - `tree`: its `parts` hold `sd` only. It links to the `sd` in its own scope that take part in the topic.
 - Content limits: it carries no line limit, and MUST NOT sink into behavior an `sd` below it already owns.
 
 ### Module Layer `sd` Documents
@@ -60,12 +61,12 @@ Design documents define module boundaries and behavior; implementation detail li
 - Purpose: gather a feature into a module, define a clear module boundary, and state which other modules it depends on.
 - Location: the folder that holds the corresponding code. MUST NOT be put under `docs/`.
 - Roles:
-    - `branch`: describes an abstract concept and how its sub-modules compose into it. It has no concrete behavior of its own, and MUST NOT be the input of Phase 2.
+    - `bough`: describes an abstract concept and how its sub-modules compose into it. It has no concrete behavior of its own, and MUST NOT be the input of Phase 2.
     - `leaf`: describes one module's own behavior and links to the target code in the body; those code links stay outside the document graph. Only a leaf is a valid input of Phase 2.
     - Partial leaf: partial is a property of a leaf, not another role, and the file name stays `sd-leaf-`. See [Partial Leaf](references/phase1-design.md#partial-leaf).
         - A module that is already implemented and has no `sd` MAY enter as a partial leaf when something new depends on it. It describes only the capabilities needed so far.
         - It MUST carry the `code-mereology-partial` marker listing covered capabilities. Phase 2 MUST NOT use it for an excluded capability.
-        - When removing the marker or promoting the document to a branch, connect it to an appropriate `bd` along `parts` in the same Phase 1. If no appropriate `bd` exists, confirm with the user a new one scoped to the conversion.
+        - When removing the marker or promoting the document to a bough, connect it to an appropriate `bd` along `parts` in the same Phase 1. If no appropriate `bd` exists, confirm with the user a new one scoped to the conversion.
 - Suffixes:
     - `plan`: a temporary deferred-change plan beside the existing `sd`. It describes work expected to happen later, is not a specification or graph node, and MAY remain unlinked from every other document. Discovery comes from the plan search, not graph traversal. It carries no line limit, because that limit measures the cognitive load of a design.
     - `perf`: the performance record Phase 4 writes beside the code it measured. It records what was measured once, not how the system is put together, so it is not part of the document graph and no phase walks into it. It carries no line limit, because that limit measures the cognitive load of a design and this is a record of what was measured.
@@ -78,7 +79,7 @@ Design documents define module boundaries and behavior; implementation detail li
 - `parts`:
     - [Module](../module/sd-leaf-module.md): Summarize what this document supplies to make up what the current document delivers
 - `depends`:
-    - [Other topic](bd-map-other.md): Summarize the capability or outcome the current document needs from this document
+    - [Other topic](bd-tree-other.md): Summarize the capability or outcome the current document needs from this document
 - `tags`: `frontend`, `backend`
 ```
 
@@ -86,9 +87,9 @@ Design documents define module boundaries and behavior; implementation detail li
 - Each `parts` or `depends` item MUST contain one Markdown inline link and a one-line reason after `: `, without tabs. Describe the target's role for `parts` or the capability or outcome needed for `depends`. For a missing planned document, put `(planned)` between the link and the colon. Remove it when the file exists.
 - A relation link MUST be on one line and have no title. Its label MUST NOT contain square brackets; its destination MUST NOT contain whitespace or parentheses.
 - Link labels MUST be unique within the header. Declare each source/kind/target relationship once. Use exact-case, forward-slash document paths relative to the source. Targets MUST stay within the scan. MUST NOT use absolute paths, query strings, or fragments.
-- Links to another design or assembly document in the repository MUST use its file path in the header. MUST NOT link to that file or one of its fragments from the body. In the body, mention the document as `*label*` using the exact link label. A document absent from the header, e.g. the atlas above an assembly, MUST be named in plain text, because the script rejects body italics that match no header label; MUST NOT add a relation only to permit a mention. Reserve italics for these mentions and use bold for other emphasis. MUST NOT use underscore emphasis or combine a label with bold. Where a label starts or ends with punctuation, the `*` on that side MUST have whitespace, punctuation, or a line boundary outside it. Otherwise Markdown does not render the mention as italics, and the script does not check it. Code links, local headings, external links, and links to `sd-*-plan.md` or `sd-*-perf.md` companion files MAY stay in the body.
+- Links to another design or assembly document in the repository MUST use its file path in the header. MUST NOT link to that file or one of its fragments from the body. In the body, mention the document as `*label*` using the exact link label. A document absent from the header, e.g. the forest above an assembly, MUST be named in plain text, because the script rejects body italics that match no header label; MUST NOT add a relation only to permit a mention. Reserve italics for these mentions and use bold for other emphasis. MUST NOT use underscore emphasis or combine a label with bold. Where a label starts or ends with punctuation, the `*` on that side MUST have whitespace, punctuation, or a line boundary outside it. Otherwise Markdown does not render the mention as italics, and the script does not check it. Code links, local headings, external links, and links to `sd-*-plan.md` or `sd-*-perf.md` companion files MAY stay in the body.
 - Write declared tags as comma-separated inline code on the `tags` line. A document inherits its ancestors' declared tags through `parts` and takes the union across parents. Declare each tag at the highest applicable node. MUST NOT redeclare inherited tags. `depends` and planned edges do not carry tags.
-- Use one `docs/code-mereology.json` at the repository root, including in a monorepo. The optional `tags` object maps names to descriptions. Names use one to three lowercase alphanumeric segments joined by hyphens. Every declared tag MUST be in the table, and each listed tag MUST be declared by at least one scanned document. The optional `exclude` array lists existing directories relative to the root, using exact case and forward slashes. The script skips each directory and its subtree. An absent config supplies an empty table and exclusion list.
+- Store repository-wide code-mereology settings in `docs/code-mereology.json` at the repository root, including in a monorepo. The optional `tags` object maps names to descriptions. Names use one to three lowercase alphanumeric segments joined by hyphens. Every declared tag MUST be in the table, and each listed tag MUST be declared by at least one scanned document. The optional `exclude` array lists existing directories relative to the root, using exact case and forward slashes. The script skips each directory and its subtree. An absent config supplies an empty table and exclusion list.
 - Use only `tags` and `exclude` as configuration keys. An exclusion MUST NOT contain `..` or traverse a directory link. The scan also skips version-control directories, `.worktree`, and directory links.
 
 ### Document Attributes
@@ -97,25 +98,25 @@ Design documents define module boundaries and behavior; implementation detail li
 - `parts` states which other components are assembled into what the document delivers. For example, a trading system needs at least an account system and an amount system to be assembled.
 - `depends` states which other components' capabilities the document needs to deliver its content. For example, an amount system depends on the update capability of a database system.
 - Rules for the `parts` and `depends` of each document:
-    - `bd-atlas`: both `parts` and `depends` hold `bd` documents only, forming the widest view of the whole system. `parts` MUST NOT be empty.
-    - `bd-map`:
+    - `bd-forest`: both `parts` and `depends` hold `bd` documents only, forming the widest view of the whole system. `parts` MUST NOT be empty.
+    - `bd-tree`:
         - `parts` holds `sd` documents only, to state which modules are assembled into what the topic delivers.
         - `depends` holds `bd` documents only, to state the outcome the topic needs from another topic.
-    - `sd-branch`: both `parts` and `depends` hold `sd` documents only, to state that the module is completed by composing, or depending on, several modules of higher cohesion.
+    - `sd-bough`: both `parts` and `depends` hold `sd` documents only, to state that the module is completed by composing, or depending on, several modules of higher cohesion.
         - `parts` holds the sub-modules that make up the concept, and MUST NOT be empty.
-        - `depends` holds the modules the concept needs that are not part of it, either `sd-branch` or `sd-leaf`. A child leaf still declares the capabilities it needs itself, and the `depends` of the `sd-branch` does not replace them.
+        - `depends` holds the modules the concept needs that are not part of it, either `sd-bough` or `sd-leaf`. A child leaf still declares the capabilities it needs itself, and the `depends` of the `sd-bough` does not replace them.
     - `sd-leaf`:
-        - `parts` MUST stay empty, because a leaf is a final feature node that delivers one complete feature; it cannot be composed of further components if the module is to keep high cohesion. It may still be promoted to an `sd-branch` as the system evolves (see [Role Change](references/phase1-design.md#role-change)).
+        - `parts` MUST stay empty, because a leaf is a final feature node that delivers one complete feature; it cannot be composed of further components if the module is to keep high cohesion. It may still be promoted to an `sd-bough` as the system evolves (see [Role Change](references/phase1-design.md#role-change)).
         - `depends` holds `sd-leaf` documents only, because delivering the feature may need the feature of another module's node, e.g. a service that needs the capability of a dao module.
     - A partial leaf can receive dependencies, and MUST keep its own `parts` and `depends` empty.
-- When an `atlas` divides its modules into groups, the use between groups is declared in the `depends` between its child `bd`: where code of group A uses code of group B, the `bd` of group A declares `depends` on the `bd` of group B and states what it needs from group B.
+- When a `forest` divides its modules into groups, the use between groups is declared in the `depends` between its child `bd`: where code of group A uses code of group B, the `bd` of group A declares `depends` on the `bd` of group B and states what it needs from group B.
 - MUST NOT join a document by `depends` with a document above or below it along `parts`.
 - When the documents in `parts` or `depends` cross scopes (submodules), the rules above still apply, with these limits:
-    - Only an atlas at the repository root may cross scopes with `parts`: it links to the participating submodule `bd` and reaches their modules through them. The `parts` of every other document MUST stay within its own scope.
+    - Only a forest at the repository root may cross scopes with `parts`: it links to the participating submodule `bd` and reaches their modules through them. The `parts` of every other document MUST stay within its own scope.
     - `depends` between `sd` documents may cross scopes.
     - Root `bd` may depend on other root `bd`, and submodule `bd` may depend on other submodule `bd` across directories. MUST NOT join root and submodule `bd` with `depends`.
 - `parts` MUST identify the concrete nodes one level below in the document graph. See the [assembly writing rules](references/phase1-design.md#writing-rules--assembly-document).
-- The script verifies that the file name of each document and of each planned target states a role, that the role agrees with the document's `parts` and partial marker, that both ends of a `depends` are the same file kind, that a leaf depends on leaves only, that a partial leaf declares no `depends`, and that neither `parts` nor `depends` forms a cycle. It also checks every direct entry in each scanned atlas folder against the folder rules above. Phase 1 verifies what the script does not: the scope of each link, the dependencies between `bd` documents, and that no `depends` joins documents above or below each other along `parts`.
+- The script verifies that the file name of each document and of each planned target states a role, that the role agrees with the document's `parts` and partial marker, that both ends of a `depends` are the same file kind, that a leaf depends on leaves only, that a partial leaf declares no `depends`, and that neither `parts` nor `depends` forms a cycle. It also checks every direct entry in each scanned forest folder against the folder rules above. Phase 1 verifies what the script does not: the scope of each link, the dependencies between `bd` documents, and that no `depends` joins documents above or below each other along `parts`.
 
 ### Query and Adoption
 
@@ -130,6 +131,7 @@ node <skill-root>/scripts/list-relations.mjs [-a <document> [-f <relations>] [-d
 - Adopt this workflow only after [list-relations.mjs](scripts/list-relations.mjs) passes a no-option check against the actual repository root. Generated copies that duplicate sources MUST be excluded.
 - If headers are missing or file names state no role, MUST stop and report the files for the user's migration decision. If the user authorizes migration:
     1. Classify affected files by purpose. Standalone records previously skipped as `bd-*-plan.md` or `bd-*-perf.md` MUST get names without the `bd-` or `sd-` prefix. Determine the role, header, and file name for each assembly or design document.
+        - When migrating earlier role names, replace `bd-atlas-` with `bd-forest-`, `bd-map-` with `bd-tree-`, and `sd-branch-` with `sd-bough-`. Rename any folder named after a renamed forest and update paths as in [Role Change](references/phase1-design.md#role-change).
     2. For each affected `code-mereology-leaf` test header, verify that exactly one confirmed leaf owns every behavior tested in that file. Use the document's responsibilities and coverage, including any partial marker. MUST NOT infer ownership from file locations. If no single owner can be verified, MUST stop and report the test file before migrating.
     3. Update headers and rename the files in the same change. For each renamed `sd`, rename any matching `-plan` and `-perf` companion files in that change. MUST search the repository for each old file name and update relation headers and other references. Update the test headers to point to the verified leaf.
     4. MUST check the affected scope and `depends` rules specified in [Document Attributes](#document-attributes) and rerun the no-option check before adopting the workflow.
@@ -178,7 +180,7 @@ node <skill-root>/scripts/list-plans.mjs <repository-root>
 - A link whose target does not exist yet MUST carry the marker `(planned)` immediately after it, and MUST lose that marker once the target exists. It MUST be a single-line inline link carrying no title, whose label holds no bracket and whose destination holds no space or parenthesis. Reference-style links and images MUST NOT be used for it. The planned-link shape MUST NOT appear anywhere it is not a genuine promise — not as an inline-code example, not inside a diagram — because the tooling reads shape alone, and a promise it cannot see reads as a promise already kept. The marker is what lets a reader tell a promise from a fact, and what lets the phase responsible for clearing it find every one by search.
     - For destination matching, whitespace means Unicode `White_Space` plus `U+001C` through `U+001F`. `U+FEFF` within a destination is part of the path.
 - The user confirms each `bd-*.md` before the agent descends into its modules, confirms each `sd-*.md` level before descending to its children, and confirms the failing tests carrying the frozen SBE before any implementation is written. MUST NOT skip a gate.
-- Phase 2 and Phase 3 run once per leaf, not once per tree. When Phase 1 leaves several leaves open, the user chooses which one to take next.
+- Phase 2 and Phase 3 run once per leaf. When Phase 1 leaves several leaves open, the user chooses which one to take next.
 - Heading wording is the project's to choose, but MUST stay consistent across its documents: reuse the headings an existing document of the same kind already uses.
 - Every design document this skill produces is written for a human reader. Present as much of it as possible visually in Mermaid, so the reader carries less load.
 

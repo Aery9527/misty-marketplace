@@ -60,7 +60,7 @@ flowchart TD
 - The two solid arrows are user gates. Nothing proceeds past them on the agent's own judgement:
     - The user confirms every document before its modules are opened.
     - The user confirms the failing tests before a line of implementation is written.
-- Phases 2 and 3 run once per leaf module, not once per tree.
+- Phases 2 and 3 run once per leaf module.
 
 [Back to top](#quick-navigation)
 
@@ -83,16 +83,16 @@ flowchart TD
     accTitle: Document model
     accDescr: The parts and depends relations each of the four document roles can have, and the interface link from a leaf to code.
     subgraph TopicLayer["Topic layer — under docs/"]
-        Atlas["bd-atlas-checkout.md"]
-        MapPayment["bd-map-payment.md"]
-        MapOrder["bd-map-order.md"]
-        MapMember["bd-map-member.md"]
+        Forest["bd-forest-checkout.md"]
+        TreePayment["bd-tree-payment.md"]
+        TreeOrder["bd-tree-order.md"]
+        TreeMember["bd-tree-member.md"]
     end
 
     subgraph ModuleLayer["Module layer — beside the code"]
-        BranchOrder["sd-branch-order.md"]
+        BoughOrder["sd-bough-order.md"]
         Cart["sd-leaf-cart.md"]
-        BranchPayment["sd-branch-payment.md"]
+        BoughPayment["sd-bough-payment.md"]
         Charge["sd-leaf-charge.md"]
         Refund["sd-leaf-refund.md"]
         Risk["sd-leaf-risk.md"]
@@ -100,18 +100,19 @@ flowchart TD
         Code["charge.go"]
     end
 
-    Atlas -->|"parts"| MapPayment
-    Atlas -->|"parts"| MapOrder
-    Atlas -.->|"depends"| MapMember
-    MapOrder -.->|"depends"| MapPayment
-    MapOrder --->|"parts"| BranchOrder
-    MapPayment -->|"parts"| BranchPayment
-    MapPayment -->|"parts"| Risk
-    BranchOrder -->|"parts"| Cart
-    BranchOrder -.->|"depends"| BranchPayment
-    BranchPayment -->|"parts"| Charge
-    BranchPayment -->|"parts"| Refund
-    BranchPayment -.->|"depends"| Risk
+    Forest -->|"parts"| TreePayment
+    Forest -->|"parts"| TreeOrder
+    Forest -.->|"depends"| TreeMember
+    TreeOrder -.->|"depends"| TreePayment
+    TreeOrder --->|"parts"| BoughOrder
+    TreePayment -->|"parts"| BoughPayment
+    TreePayment -->|"parts"| Risk
+    TreeMember -->|"parts"| Risk
+    BoughOrder -->|"parts"| Cart
+    BoughOrder -.->|"depends"| BoughPayment
+    BoughPayment -->|"parts"| Charge
+    BoughPayment -->|"parts"| Refund
+    BoughPayment -.->|"depends"| Risk
     Refund -.->|"depends"| Charge
     Charge -.->|"depends"| Ledger
     Charge ==>|"interface link"| Code
@@ -120,8 +121,8 @@ flowchart TD
     classDef module stroke:#2ea043,stroke-width:2px
     classDef partial stroke:#2ea043,stroke-width:2px,stroke-dasharray:6 3
     classDef code stroke:#797979,stroke-width:2px,stroke-dasharray:4 2
-    class Atlas,MapOrder,MapPayment,MapMember topic
-    class BranchOrder,Cart,BranchPayment,Charge,Refund,Risk module
+    class Forest,TreeOrder,TreePayment,TreeMember topic
+    class BoughOrder,Cart,BoughPayment,Charge,Refund,Risk module
     class Ledger partial
     class Code code
 ```
@@ -131,13 +132,13 @@ flowchart TD
 
 | Role | `parts` link to | `depends` link to | Example in the diagram |
 |------|-----------------|-------------------|------------------------|
-| atlas | `bd`, atlas or map | `bd` | `bd-atlas-checkout.md` is made of the payment and order topics, and needs the outcome of the member topic |
-| map | `sd`, branch or leaf | `bd` | `bd-map-payment.md` links to one branch and one leaf; `bd-map-order.md` needs the outcome of the payment topic |
-| branch | `sd`, branch or leaf | `sd`, branch or leaf | `sd-branch-payment.md` is made of charge and refund, and needs risk checking; `sd-branch-order.md` needs the whole payment concept |
+| forest | `bd`, forest or tree | `bd` | `bd-forest-checkout.md` is made of the payment and order topics, and needs the outcome of the member topic |
+| tree | `sd`, bough or leaf | `bd` | `bd-tree-payment.md` links to one bough and one leaf; `bd-tree-order.md` needs the outcome of the payment topic |
+| bough | `sd`, bough or leaf | `sd`, bough or leaf | `sd-bough-payment.md` is made of charge and refund, and needs risk checking; `sd-bough-order.md` needs the whole payment concept |
 | leaf | none | leaf | `sd-leaf-refund.md` needs the capability of charge |
-| partial leaf | none | none | `sd-leaf-ledger.md` entered because `sd-leaf-charge.md` depends on it, and no map links to it yet |
+| partial leaf | none | none | `sd-leaf-ledger.md` entered because `sd-leaf-charge.md` depends on it, and no tree links to it yet |
 
-- `sd-leaf-risk.md` has low cohesion with the other payment modules, so it stays outside `sd-branch-payment.md`: the branch depends on it, and the map links to it directly.
+- `sd-leaf-risk.md` has low cohesion with the other payment modules, so it stays outside `sd-bough-payment.md`. The payment and member trees both link to it through `parts`. The payment bough declares its own `depends` on it.
 - Neither `parts` nor `depends` forms a cycle.
 - [list-relations.mjs](scripts/list-relations.mjs) follows the links between documents in their headers. Phase 3 uses it in reverse to find affected parents and dependents.
 
@@ -149,22 +150,22 @@ flowchart TD
 
 | Name | Lives | Subject |
 |------|-------|---------|
-| `bd-atlas-<topic>.md` | `docs/` at a scope root, or the folder in it named after its parent atlas | An assembly made of other assemblies: how they relate and what holds between them |
-| `bd-map-<topic>.md` | `docs/` at a scope root, or the folder in it named after its atlas | An assembly made of modules: what the assembled whole delivers, e.g. a business requirement, an architectural account, an end-to-end data flow |
-| `sd-branch-<feature>.md` | Beside the code it describes | An abstract concept made of sub-modules: how they compose into it |
+| `bd-forest-<topic>.md` | `docs/` at a scope root, or the folder in it named after its parent forest | An assembly made of other assemblies: how they relate and what holds between them |
+| `bd-tree-<topic>.md` | `docs/` at a scope root, or the folder in it named after its forest | An assembly made of modules: what the assembled whole delivers, e.g. a business requirement, an architectural account, an end-to-end data flow |
+| `sd-bough-<feature>.md` | Beside the code it describes | An abstract concept made of sub-modules: how they compose into it |
 | `sd-leaf-<feature>.md` | Beside the code it describes | One module: its responsibility, boundary, and caveats |
-| `sd-branch-<feature>-plan.md`<br/>`sd-leaf-<feature>-plan.md` | Beside the design document that has the same name without `-plan` | Temporary work intended for later, one or more `---`-separated entries per file; outside the document graph, each entry deleted after its delivery |
-| `sd-branch-<feature>-perf.md`<br/>`sd-leaf-<feature>-perf.md` | Beside the code it measures, next to the design document that has the same name without `-perf` | The three most recent performance measurements, each pinned to a commit |
-| `docs/code-mereology.json` | Repository root | One tag table and directory exclusions for the document scan |
+| `sd-bough-<feature>-plan.md`<br/>`sd-leaf-<feature>-plan.md` | Beside the design document that has the same name without `-plan` | Temporary work intended for later, one or more `---`-separated entries per file; outside the document graph, each entry deleted after its delivery |
+| `sd-bough-<feature>-perf.md`<br/>`sd-leaf-<feature>-perf.md` | Beside the code it measures, next to the design document that has the same name without `-perf` | The three most recent performance measurements, each pinned to a commit |
+| `docs/code-mereology.json` | `docs/` at the repository root | Repository-wide code-mereology settings. The current keys are `tags` (the tag table) and `exclude` (directories skipped by the document scan). See [Content Rules](SKILL.md#content-rules). |
 
 - The second part of a `bd-` or `sd-` file name is the document's role, so a file listing shows what each document holds. The role follows from what the document is made of, and [list-relations.mjs](scripts/list-relations.mjs) rejects a name that disagrees.
 - A monorepo nests the same model:
-    - An atlas in the `docs/` at the repository root says how the submodules assemble.
+    - A forest in the `docs/` at the repository root says how the submodules assemble.
     - The `docs/` at each submodule root says how its own internals work.
-- One `docs/` may nest it too: an atlas groups the modules into child assemblies, e.g. one per layer.
-    - The atlas says how the groups relate.
+- One `docs/` may nest it too: a forest groups the modules into child assemblies, e.g. one per layer.
+    - The forest says how the groups relate.
     - Each child says what its group holds.
-    - The children of `docs/bd-atlas-web.md` can go into `docs/bd-atlas-web/`. That folder holds only `bd` files directly linked by the atlas's `parts` and has no subdirectories. A standalone map stays directly in `docs/`.
+    - The children of `docs/bd-forest-web.md` can go into `docs/bd-forest-web/`. That folder holds only `bd` files directly linked by the forest's `parts` and has no subdirectories. A standalone tree stays directly in `docs/`.
 
 [Back to top](#quick-navigation)
 
@@ -178,8 +179,8 @@ flowchart TD
 - **A design document is capped at 300 lines, diagrams excluded.** Going over means the module carries too much responsibility. The only response is to split it into smaller modules. Compressing the module's information to fit the limit is forbidden.
 - **The user prunes the tests, not a checklist.** Judging concrete inputs and outputs is easier than judging abstract descriptions of them, so what gets reviewed is the tests themselves rather than a list of cases to tick off.
 - **Every test file names its design document in a header comment.** Without the comment, a second design document in the same folder makes it impossible to tell which design document owns the test.
-- **An existing module gets documented one capability at a time.** A new use of an undocumented module starts with a `partial leaf` that covers only the capability needed, with a marker listing what it covers. Phase 2 can write tests only for capabilities the document already covers; when it needs another one, Phase 1 adds it to the document first. Once every capability of the module is covered, remove the marker: the document becomes an ordinary leaf, and a map links to it in `parts`.
-- **The file name states the role.** Each document is an atlas, a map, a branch, or a leaf, and the name says which. When the role changes, e.g. a leaf is split into a branch, the file is renamed and every reference to the old name is updated in the same change.
+- **An existing module gets documented one capability at a time.** A new use of an undocumented module starts with a `partial leaf` that covers only the capability needed, with a marker listing what it covers. Phase 2 can write tests only for capabilities the document already covers; when it needs another one, Phase 1 adds it to the document first. Once every capability of the module is covered, remove the marker: the document becomes an ordinary leaf, and a tree links to it in `parts`.
+- **The file name states the role.** Each document is a forest, a tree, a bough, or a leaf, and the name says which. When the role changes, e.g. a leaf is split into a bough, the file is renamed and every reference to the old name is updated in the same change.
 - **Relationships are declared in headers.** `parts` identifies the modules that make up a document's subject. `depends` identifies the capabilities the subject needs from elsewhere. The reason beside a link helps readers decide which documents to open.
 - **Relationships have no cycles.** Neither `parts` nor `depends` may form a cycle. A cycle means a shared contract wants extracting or a responsibility sits on the wrong side of a boundary, and [list-relations.mjs](scripts/list-relations.mjs) reports it as an error.
 - **Tags follow composition.** A tag declared on a topic is inherited by the documents below it, so each module can omit the repeated tag declaration. One query then finds all the related modules.
