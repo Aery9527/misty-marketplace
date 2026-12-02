@@ -122,6 +122,9 @@ flowchart TD
 - A monorepo nests the same model:
     - The `docs/` at the repository root says how the submodules assemble.
     - The `docs/` at each submodule root says how its own internals work.
+- One `docs/` may nest it too: an assembly may group its modules into child assemblies, e.g. one per layer.
+    - The parent says how the groups relate.
+    - Each child says what its group holds.
 
 [Back to top](#quick-navigation)
 
