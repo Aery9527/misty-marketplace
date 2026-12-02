@@ -42,10 +42,10 @@ Design documents define module boundaries and behavior; implementation detail li
 - Purpose: describe by topic what the system delivers and how the pieces combine to deliver it. A topic can be a business requirement, an architectural account, or an end-to-end data flow. Its Mermaid diagram MUST show structural roles and the rules governing their relationships.
 - Location: always the `docs/` at a scope root, e.g. the repository root, or a submodule root in a monorepo.
 - Roles:
-    - `atlas`: a `bd` whose `parts` are `bd` only. It describes what holds between them. It MUST NOT link to an `sd` directly; every `sd` of its subject MUST be linked from a map below it. It serves two cases:
+    - `atlas`: its `parts` hold `bd` only. It describes what holds between them. It MUST NOT link to an `sd` directly; every `sd` of its subject MUST be linked from a map below it. It serves two cases:
         - In one `docs/`, it links to the child `bd` that group its modules, e.g. one per layer.
         - At the repository root, a cross-submodule topic links to the participating submodule `bd` and reaches their modules through them.
-    - `map`: a `bd` whose `parts` are `sd` only. It links to the `sd` in its own scope that take part in the topic.
+    - `map`: its `parts` hold `sd` only. It links to the `sd` in its own scope that take part in the topic.
 - Content limits: it carries no line limit, and MUST NOT sink into behavior an `sd` below it already owns.
 
 ### Module Layer `sd` Documents
@@ -102,7 +102,7 @@ Design documents define module boundaries and behavior; implementation detail li
         - `parts` MUST stay empty, because a leaf is a final feature node that delivers one complete feature; it cannot be composed of further components if the module is to keep high cohesion. It may still be promoted to an `sd-branch` as the system evolves (see [Role Change](references/phase1-design.md#role-change)).
         - `depends` holds `sd-leaf` documents only, because delivering the feature may need the feature of another module's node, e.g. a service that needs the capability of a dao module.
     - A partial leaf can receive dependencies, and MUST keep its own `parts` and `depends` empty.
-- Child `bd` of one atlas declare with `depends` between them what the code of one group needs from another group.
+- When an `atlas` divides its modules into groups, the use between groups is declared in the `depends` between its child `bd`: where code of group A uses code of group B, the `bd` of group A declares `depends` on the `bd` of group B and states what it needs from group B.
 - MUST NOT join a document by `depends` with a document above or below it along `parts`.
 - When the documents in `parts` or `depends` cross scopes (submodules), the rules above still apply, with these limits:
     - Only an atlas at the repository root may cross scopes with `parts`: it links to the participating submodule `bd` and reaches their modules through them. The `parts` of every other document MUST stay within its own scope.

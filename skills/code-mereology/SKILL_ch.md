@@ -39,10 +39,10 @@ description: >-
 - 核心功能：用主題描述系統交付了些什麼、各部分如何組合起來交付它。主題可以是一項業務需求、一段架構說明或一條端到端的 data flow。Mermaid 圖必須呈現結構角色及其關係規則。
 - 文件位置：皆放在 scope 根目錄下的 `docs/` 中，例如 repository 根目錄或 monorepo 中的 submodule 根目錄。
 - 角色區分：
-    - `atlas`：`parts` 只有 `bd` 的 `bd`，描述這些 `bd` 之間成立的事。它嚴禁直接連到 `sd`；其主題中的每份 `sd` 都必須由它之下的某份 map 連到。它用在兩種情況：
+    - `atlas`：`parts` 只有 `bd`，描述這些 `bd` 之間成立的事。它嚴禁直接連到 `sd`；其主題中的每份 `sd` 都必須由它之下的某份 map 連到。它用在兩種情況：
         - 在同一個 `docs/` 內，連到把模組分組的子 `bd`，例如每層一份。
         - 在 repository 根目錄，跨 submodule 的主題連到參與的 submodule `bd`，再經由它們到達其模組。
-    - `map`：`parts` 只有 `sd` 的 `bd`，連到同一 scope 內參與該主題的 `sd`。
+    - `map`：`parts` 只有 `sd`，連到同一 scope 內參與該主題的 `sd`。
 - 內容限制：不受行數上限限制，且嚴禁下沉到下層 `sd` 已負責的行為細節。
 
 ### 模組層 `sd` 文件
@@ -99,7 +99,7 @@ description: >-
         - `parts` 嚴禁填寫，因為這是最終的功能節點，必須交付一個完整的功能，因此不能再有其他的組件組合，才能維持一個模組的高內聚力。但有可能隨著系統演進而晉升為 `sd-branch` (見[角色變更](references/phase1-design_ch.md#角色變更))。
         - `depends` 只能填寫 `sd-leaf`，因為這個功能的交付可能需要其他模組的節點功能，例如某個 service 需要 dao 的模組功能才能完成。
     - Partial leaf 可以被依賴，其自身 `parts` 與 `depends` 必須留空。
-- 同一份 atlas 之下的子 `bd`，以彼此之間的 `depends` 宣告一組的程式碼需要另一組提供什麼。
+- `atlas` 把模組分成幾組時，組與組之間的使用關係寫在子 `bd` 彼此的 `depends`：A 組的程式碼用到 B 組的程式碼時，A 組的 `bd` 就 `depends` B 組的 `bd`，並說明需要 B 組提供什麼。
 - 文件與沿 `parts` 在它之上或之下的文件，嚴禁用 `depends` 相連。
 - `parts`、`depends` 填寫的文件跨 scope (submodule) 時，依然遵循上述填寫原則，並受下列限制：
     - `parts` 只有 repository 根目錄的 atlas 可以跨 scope：它連到參與的 submodule `bd`，再經由它們到達其模組。其他文件的 `parts` 必須留在自己的 scope。
