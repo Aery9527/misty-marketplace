@@ -31,7 +31,7 @@ description: >-
 - 每份文件擔任一種角色，由它的 `parts` 裝的是什麼決定，檔名的第二段寫出這個角色。角色改變時必須改檔名，見[角色變更](references/phase1-design_ch.md#角色變更)。
 - `bd`、`sd` 都以固定格式的標頭開頭，見[內容規則](#內容規則)。標頭的 `parts` 與 `depends` 可以填寫什麼，見[文件屬性](#文件屬性)。
 - 每份一般 `sd` 必須能從 `bd` 沿 `parts` 到達，帶後綴 `plan` 或 `perf` 的檔案不在此限。每份 partial leaf 必須有來自另一份文件的 `parts` 或 `depends`。規劃中的邊不算到達。
-- `parts` 循環相依是錯誤，`depends` 是否允許循環相依由使用者在 Phase 1 決定。
+- `parts` 與 `depends` 都嚴禁循環相依。
 
 ### 主題層 `bd` 文件
 
@@ -106,7 +106,7 @@ description: >-
     - `sd` 之間的 `depends` 可以跨 scope。
     - Root 層的 `bd` 可以互相依賴，同為 submodule 層的 `bd` 可以跨目錄依賴。Root 與 submodule 的 `bd` 嚴禁用 `depends` 相連。
 - `parts` 必須列出文件圖中的下一層實際節點。詳見[組裝文件撰寫規則](references/phase1-design_ch.md#撰寫規則--組裝文件)。
-- 腳本驗證每份文件與每個規劃中目標的檔名都寫出角色、角色與文件的 `parts` 及 partial 標記相符、`depends` 兩端是同一種檔案、leaf 只依賴 leaf，以及 partial leaf 沒有宣告 `depends`。Phase 1 核對腳本不檢查的部分：每條連結的 scope、`bd` 之間的依賴，以及 `depends` 沒有連到沿 `parts` 的上下層。
+- 腳本驗證每份文件與每個規劃中目標的檔名都寫出角色、角色與文件的 `parts` 及 partial 標記相符、`depends` 兩端是同一種檔案、leaf 只依賴 leaf、partial leaf 沒有宣告 `depends`，以及 `parts` 與 `depends` 都沒有循環相依。Phase 1 核對腳本不檢查的部分：每條連結的 scope、`bd` 之間的依賴，以及 `depends` 沒有連到沿 `parts` 的上下層。
 
 ### 查詢與啟用
 

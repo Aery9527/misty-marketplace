@@ -1,4 +1,4 @@
-// 驗證文件的角色、組成與依賴圖，計算可確定的 tag 繼承，依查詢產生輸出列。
+// 驗證文件的角色、組成與依賴圖沒有環，計算可確定的 tag 繼承，依查詢產生輸出列。
 
 import { compareWithoutCase } from './find-files.mjs';
 import { roleOf } from './relation-documents.mjs';
@@ -29,7 +29,7 @@ function comparePaths(left, right) {
 /** 驗證邊及宣告的 tag。只把可用的資料放入圖。 */
 function indexDocuments(ordered, { knownTags, resolveTarget }, report) {
   const nodes = new Map(ordered.map(document => [document.file, {
-    document, outgoing: [], incoming: [], children: [], declared: new Map(), inherited: new Map(),
+    document, outgoing: [], incoming: [], children: [], dependencies: [], declared: new Map(), inherited: new Map(),
   }]));
   const used = new Set();
   for (const node of nodes.values()) {
@@ -70,7 +70,7 @@ function indexDocuments(ordered, { knownTags, resolveTarget }, report) {
       node.outgoing.push(edge);
       if (destination) {
         destination.incoming.push(edge);
-        if (edge.kind === 'parts') node.children.push(destination);
+        (edge.kind === 'parts' ? node.children : node.dependencies).push(destination);
       }
     }
   }
@@ -145,36 +145,41 @@ function checkReachability(nodes, report) {
   }
 }
 
-/** 回報從排序最前文件開始的組成環路徑，保留 parts 鍵所在行。 */
-function reportCycle(cycle, report) {
+/** 回報從排序最前文件開始的環路徑。組成環標在 parts 鍵所在行，依賴環標在指向下一份文件的項目。 */
+function reportCycle(cycle, kind, report) {
   const sorted = cycle.map(node => node.document.file).sort(comparePaths);
   const start = cycle.findIndex(node => node.document.file === sorted[0]);
   const route = cycle.slice(start).concat(cycle.slice(0, start));
-  const first = route[0].document;
+  const first = route[0];
   const paths = route.map(node => node.document.file);
-  report(first.file, 'parts cycle: ' + [...paths, first.file].join(' -> '), first.partsLine);
+  const next = paths[1] ?? paths[0];
+  const line = kind === 'parts'
+    ? first.document.partsLine
+    : first.outgoing.find(edge => edge.kind === kind && edge.target === next).line;
+  report(paths[0], kind + ' cycle: ' + [...paths, paths[0]].join(' -> '), line);
 }
 
-/** 找出拓撲排序未能展開的節點中可重現的組成環。 */
-function checkCycles(blocked, report) {
+/** 在候選節點中沿組成或依賴找出可重現的環。 */
+function checkCycles(candidates, kind, report) {
+  const linked = kind === 'parts' ? 'children' : 'dependencies';
   const visited = new Set();
   const active = new Map();
-  for (const root of blocked) {
+  for (const root of candidates) {
     if (visited.has(root)) continue;
     const stack = [{ node: root, next: 0 }];
     visited.add(root);
     active.set(root, 0);
     while (stack.length) {
       const frame = stack.at(-1);
-      const child = frame.node.children[frame.next++];
+      const child = frame.node[linked][frame.next++];
       if (!child) {
         active.delete(frame.node);
         stack.pop();
         continue;
       }
-      if (!blocked.has(child)) continue;
+      if (!candidates.has(child)) continue;
       if (active.has(child)) {
-        reportCycle(stack.slice(active.get(child)).map(item => item.node), report);
+        reportCycle(stack.slice(active.get(child)).map(item => item.node), kind, report);
       } else if (!visited.has(child)) {
         visited.add(child);
         active.set(child, stack.length);
@@ -212,7 +217,8 @@ function inheritTags(nodes, report) {
   }
   const blocked = new Set(remaining.keys());
   for (const node of blocked) node.inherited.clear();
-  checkCycles(blocked, report);
+  // 拓撲排序未能展開的節點才可能在組成環上。
+  checkCycles(blocked, 'parts', report);
 }
 
 /**
@@ -229,6 +235,7 @@ export function buildRelationGraph(documents, settings, report) {
   checkRoles(graph, report);
   checkReachability(graph, report);
   inheritTags(graph, report);
+  checkCycles(new Set(graph.values()), 'depends', report);
   return graph;
 }
 

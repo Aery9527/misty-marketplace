@@ -494,7 +494,7 @@ test('list-relations 略過目錄連結及版本控制與暫存工作目錄', co
   });
 });
 
-test('list-relations 區分依賴環與組成環，依最短距離走訪且每條邊只列一次', () => {
+test('list-relations 回報依賴環與組成環，依最短距離走訪且每條邊只列一次', () => {
   withDirectory(directory => {
     write(directory, 'bd-map-topic.md', relationDocument({
       parts: ['a', 'b', 'c', 'd'].map(name => '[' + name + '](sd-leaf-' + name + '.md): 組成'),
@@ -505,8 +505,19 @@ test('list-relations 區分依賴環與組成環，依最短距離走訪且每�
       }));
     }
     const cycle = relations(directory, ['-a', 'sd-leaf-a.md', '-f', 'd', '-d', 'a']);
-    assert.deepEqual(cycle, { status: 0, stderr: '', stdout: 'sd-leaf-a.md\tdepends\tsd-leaf-b.md\t依賴\nsd-leaf-b.md\tdepends\tsd-leaf-a.md\t依賴\n' });
-    for (const [name, dependencies] of Object.entries({ a: ['b', 'c'], b: ['d'], c: ['b'] })) {
+    assert.deepEqual(cycle, {
+      status: 1,
+      stderr: 'ERROR sd-leaf-a.md:5: depends cycle: sd-leaf-a.md -> sd-leaf-b.md -> sd-leaf-a.md\n',
+      stdout: 'sd-leaf-a.md\tdepends\tsd-leaf-b.md\t依賴\nsd-leaf-b.md\tdepends\tsd-leaf-a.md\t依賴\n',
+    });
+    const ring = { b: ['c'], c: ['d'], d: ['b'] };
+    for (const [name, dependencies] of Object.entries({ a: ['b'], ...ring })) {
+      write(directory, 'sd-leaf-' + name + '.md', relationDocument({
+        depends: dependencies.map(target => '[' + target + '](sd-leaf-' + target + '.md): 依賴'),
+      }));
+    }
+    assert.equal(relations(directory).stderr, 'ERROR sd-leaf-b.md:5: depends cycle: sd-leaf-b.md -> sd-leaf-c.md -> sd-leaf-d.md -> sd-leaf-b.md\n');
+    for (const [name, dependencies] of Object.entries({ a: ['b', 'c'], b: ['d'], c: ['b'], d: [] })) {
       write(directory, 'sd-leaf-' + name + '.md', relationDocument({
         depends: dependencies.map(target => '[' + target + '](sd-leaf-' + target + '.md): 依賴'),
       }));
@@ -516,6 +527,14 @@ test('list-relations 區分依賴環與組成環，依最短距離走訪且每�
       'sd-leaf-a.md\tdepends\tsd-leaf-b.md\t依賴\n', 'sd-leaf-a.md\tdepends\tsd-leaf-c.md\t依賴\n',
       'sd-leaf-b.md\tdepends\tsd-leaf-d.md\t依賴\n', 'sd-leaf-c.md\tdepends\tsd-leaf-b.md\t依賴\n',
     ].join('') });
+  });
+  withDirectory(directory => {
+    write(directory, 'docs/bd-atlas-system.md', relationDocument({ parts: ['[前端](bd-map-web.md): 一組', '[後端](bd-map-api.md): 一組'] }));
+    write(directory, 'docs/bd-map-web.md', relationDocument({ depends: ['[後端](bd-map-api.md): 提供 API'] }));
+    write(directory, 'docs/bd-map-api.md', relationDocument({ depends: ['[前端](bd-map-web.md): 提供頁面'] }));
+    const result = relations(directory);
+    assert.equal(result.status, 1);
+    assert.equal(result.stderr, 'ERROR docs/bd-map-api.md:5: depends cycle: docs/bd-map-api.md -> docs/bd-map-web.md -> docs/bd-map-api.md\n');
   });
   withDirectory(directory => {
     write(directory, 'docs/code-mereology.json', '{"tags":{"cyclic":"環","healthy":"獨立分支"}}');

@@ -144,6 +144,7 @@ flowchart TD
 - **An existing module gets documented one capability at a time.** A new use of an undocumented module starts with a `partial leaf` that covers only the capability needed, with a marker listing what it covers. Phase 2 can write tests only for capabilities the document already covers; when it needs another one, Phase 1 adds it to the document first. Once every capability of the module is covered, remove the marker: the document becomes an ordinary leaf, and a map links to it in `parts`.
 - **The file name states the role.** Each document is an atlas, a map, a branch, or a leaf, and the name says which. When the role changes, e.g. a leaf is split into a branch, the file is renamed and every reference to the old name is updated in the same change.
 - **Relationships are declared in headers.** `parts` identifies the modules that make up a document's subject. `depends` identifies the capabilities the subject needs from elsewhere. The reason beside a link helps readers decide which documents to open.
+- **Relationships have no cycles.** Neither `parts` nor `depends` may form a cycle. A cycle means a shared contract wants extracting or a responsibility sits on the wrong side of a boundary, and [list-relations.mjs](scripts/list-relations.mjs) reports it as an error.
 - **Tags follow composition.** A tag declared on a topic is inherited by the documents below it, so each module can omit the repeated tag declaration. One query then finds all the related modules.
 
 [Back to top](#quick-navigation)

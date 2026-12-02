@@ -34,7 +34,7 @@ Design documents define module boundaries and behavior; implementation detail li
 - Every document carries one role, decided by what its `parts` hold, and the second segment of its file name states that role. A change of role renames the file. See [Role Change](references/phase1-design.md#role-change).
 - Both `bd` and `sd` start with a header in a fixed format. See [Content Rules](#content-rules). For what the `parts` and `depends` of the header may hold, see [Document Attributes](#document-attributes).
 - Each ordinary `sd` MUST be reachable along `parts` from a `bd`; a file with the `plan` or `perf` suffix is exempt. Each partial leaf MUST have an incoming `parts` or `depends` from another document. Planned edges do not establish reachability.
-- A `parts` cycle is an error. The user decides in Phase 1 whether to keep a `depends` cycle.
+- MUST NOT form a cycle along `parts` or along `depends`.
 
 ### Topic Layer `bd` Documents
 
@@ -109,7 +109,7 @@ Design documents define module boundaries and behavior; implementation detail li
     - `depends` between `sd` documents may cross scopes.
     - Root `bd` may depend on other root `bd`, and submodule `bd` may depend on other submodule `bd` across directories. MUST NOT join root and submodule `bd` with `depends`.
 - `parts` MUST identify the concrete nodes one level below in the document graph. See the [assembly writing rules](references/phase1-design.md#writing-rules--assembly-document).
-- The script verifies that the file name of each document and of each planned target states a role, that the role agrees with the document's `parts` and partial marker, that both ends of a `depends` are the same file kind, that a leaf depends on leaves only, and that a partial leaf declares no `depends`. Phase 1 verifies what the script does not: the scope of each link, the dependencies between `bd` documents, and that no `depends` joins documents above or below each other along `parts`.
+- The script verifies that the file name of each document and of each planned target states a role, that the role agrees with the document's `parts` and partial marker, that both ends of a `depends` are the same file kind, that a leaf depends on leaves only, that a partial leaf declares no `depends`, and that neither `parts` nor `depends` forms a cycle. Phase 1 verifies what the script does not: the scope of each link, the dependencies between `bd` documents, and that no `depends` joins documents above or below each other along `parts`.
 
 ### Query and Adoption
 
