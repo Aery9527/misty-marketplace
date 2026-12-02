@@ -1,11 +1,8 @@
 # code-mereology
 
-A development workflow whose only specification document is a design document.
-Its durable outputs are tests, implementation code, and an optional performance
-record; a temporary deferred-change plan may hold work intended for later. It
-takes its name from mereology, the study of part-whole relations — the
-difference between a module being part of something and merely depending on it
-runs through its entire document model.
+- A development workflow whose only specification document is a design document.
+- Its durable outputs are tests, implementation code, and an optional performance record.
+- It takes its name from mereology, the study of part-whole relations. The difference between a module being part of something and merely depending on it runs through its entire document model.
 
 ## Quick Navigation
 
@@ -20,21 +17,15 @@ runs through its entire document model.
 
 ## What Problem It Solves
 
-Design documents rot. They describe how something works, the code moves on, and
-a year later nobody trusts the document enough to read it.
-
-This skill's answer is to give the document less to be wrong about. A design
-document states what a module does, what it owns, and what to watch out for —
-never how it does it. Interfaces are Markdown links into the real code rather
-than copies of it. Behavior is pinned by tests rather than prose. What remains
-in the document is the part that changes slowly.
-
-There is no durable implementation-plan or standalone SBE document. A temporary
-`sd-*-plan.md` may preserve one or more proposed changes, as separate entries,
-while they are deferred, but none is current design or confirmed
-specification, and each is deleted after its own delivery. Frozen examples
-live only in failing tests, which cannot drift from the code without turning
-red.
+- Design documents rot: they describe how something works, the code moves on, and a year later nobody trusts the document enough to read it.
+- This skill's answer is to give the document less to be wrong about:
+    - A design document states what a module does, what it owns, and what to watch out for — never how it does it.
+    - Interfaces are Markdown links into the real code rather than copies of it.
+    - Behavior is pinned by tests rather than prose.
+    - What remains in the document is the part that changes slowly.
+- There is no durable implementation-plan or standalone SBE document:
+    - A temporary `sd-*-plan.md` may preserve one or more proposed changes, as separate entries, while they are deferred, but none is current design or confirmed specification. Each entry is deleted after its own delivery.
+    - Frozen examples live only in failing tests, which cannot drift from the code without turning red.
 
 [Back to top](#quick-navigation)
 
@@ -42,8 +33,8 @@ red.
 
 ## The Four Phases
 
-Each phase is loaded on its own. A phase states what it needs before starting
-and what it produces, so any one of them can be picked up cold.
+- Each phase is loaded on its own.
+- A phase states what it needs before starting and what it produces, so any one of them can be picked up cold.
 
 ```mermaid
 flowchart TD
@@ -64,11 +55,10 @@ flowchart TD
     class Measure,Plan optional
 ```
 
-The two solid arrows are user gates. Nothing proceeds past them on the agent's
-own judgement: the user confirms every document before its modules are opened,
-and confirms the failing tests before a line of implementation is written.
-
-Phases 2 and 3 run once per leaf module, not once per tree.
+- The two solid arrows are user gates. Nothing proceeds past them on the agent's own judgement:
+    - The user confirms every document before its modules are opened.
+    - The user confirms the failing tests before a line of implementation is written.
+- Phases 2 and 3 run once per leaf module, not once per tree.
 
 [Back to top](#quick-navigation)
 
@@ -76,9 +66,10 @@ Phases 2 and 3 run once per leaf module, not once per tree.
 
 ## Document Model
 
-Documentation descends through two layers. A topic layer says what the assembled
-whole delivers; a module layer says what one component does and where its
-boundary lies. Readers enter through a topic and descend into components.
+- Documentation descends through two layers:
+    - A topic layer says what the assembled whole delivers.
+    - A module layer says what one component does and where its boundary lies.
+- Readers enter through a topic and descend into components.
 
 ```mermaid
 flowchart TD
@@ -126,8 +117,9 @@ flowchart TD
 | `sd-<feature>-perf.md` | Beside the code it measures | The three most recent performance measurements, each pinned to a commit |
 | `docs/code-mereology.json` | Repository root | One tag table and directory exclusions for the document scan |
 
-A monorepo nests the same model: one `docs/` at the repository root for how
-submodules assemble, plus one at each submodule root for its own internals.
+- A monorepo nests the same model:
+    - The `docs/` at the repository root says how the submodules assemble.
+    - The `docs/` at each submodule root says how its own internals work.
 
 [Back to top](#quick-navigation)
 
@@ -135,37 +127,13 @@ submodules assemble, plus one at each submodule root for its own internals.
 
 ## Decisions Worth Knowing
 
-These are the choices most likely to surprise someone reading the rules for the
-first time.
-
-**Frozen examples live only in tests.** A deferred entry may carry provisional
-examples as proposal input, but Phase 2 revalidates them and writes the confirmed
-cases as failing tests. That entry is then deleted rather than becoming a second
-source of truth.
-
-**Deferred plans are intent, not specification.** They may remain unlinked and
-wait until the user chooses to execute them. Execution still passes through the
-normal design and test gates; once the work and design documents agree, the
-entry is deleted.
-
-**A plan entry leads with why, not just what.** A design document keeps
-attracting change requests after delivery, so one plan file may hold several
-`---`-separated entries recorded at different times. Each opens with the
-requirement that prompted it — the delta alone can't tell a later reader
-whether it's still worth doing once the situation behind it is forgotten.
-
-**A design document is capped at 300 lines, diagrams excluded.** Going over is
-read as the module carrying too much, and the only permitted response is
-splitting it — compressing the prose to fit is explicitly forbidden.
-
-**The user prunes the tests, not a checklist.** Judging concrete inputs and
-outputs is easier than judging abstract descriptions of them, so what gets
-reviewed is the tests themselves rather than a list of cases to tick off.
-
-**Every test file names its design document in a header comment.** Inferring the
-owner from what sits next to the code works right up until a folder gains a
-second design document, and then it breaks silently.
-
+- These are the choices most likely to surprise someone reading the rules for the first time.
+- **Frozen examples live only in tests.** A deferred entry may carry provisional examples as proposal input, but Phase 2 revalidates them and writes the confirmed cases as failing tests. That entry is then deleted rather than becoming a second source of truth.
+- **Deferred plans are intent, not specification.** They may remain unlinked and wait until the user chooses to execute them. Execution still passes through the normal design and test gates; once the work and design documents agree, the entry is deleted.
+- **A plan entry leads with why, not just what.** A design document keeps attracting change requests after delivery, so one plan file may hold several `---`-separated entries recorded at different times. Each opens with the requirement that prompted it — the delta alone can't tell a later reader whether it's still worth doing once the situation behind it is forgotten.
+- **A design document is capped at 300 lines, diagrams excluded.** Going over is read as the module carrying too much, and the only permitted response is splitting it — compressing the prose to fit is explicitly forbidden.
+- **The user prunes the tests, not a checklist.** Judging concrete inputs and outputs is easier than judging abstract descriptions of them, so what gets reviewed is the tests themselves rather than a list of cases to tick off.
+- **Every test file names its design document in a header comment.** Inferring the owner from what sits next to the code works right up until a folder gains a second design document, and then it breaks silently.
 - **An existing module gets documented one capability at a time.** A new use of an undocumented module starts with a partial leaf covering only the capability needed. Phase 2 can use only covered capabilities. Once the final capability is covered, remove the marker and connect the document to a topic.
 - **Relationships are declared in headers.** `parts` identifies composition. `depends` identifies a required capability or topic outcome. The reason beside a link helps readers decide which documents to open.
 - **Tags follow composition.** A tag declared on a topic applies to its descendants. Inherited tags let a query find module documents without repeating tag declarations.
@@ -176,17 +144,16 @@ second design document, and then it breaks silently.
 
 ## Where The Rules Live
 
-This file is an overview. The rules an agent actually follows are in
-[SKILL.md](SKILL.md) and the phase references it routes to:
-
-- [Phase 1 — Modular Design](references/phase1-design.md)
-- [Phase 2 — SBE As Failing Tests](references/phase2-sbe.md)
-- [Phase 3 — Implementation](references/phase3-tdd.md)
-- [Phase 4 — Performance Verification](references/phase4-benchmark.md)
-
-- [count-lines.mjs](scripts/count-lines.mjs) checks the line limit.
-- [list-planned.mjs](scripts/list-planned.mjs) finds links to targets that do not exist yet.
-- [list-plans.mjs](scripts/list-plans.mjs) finds deferred plans.
-- [list-relations.mjs](scripts/list-relations.mjs) validates the document graph and queries links and tags.
+- This file is an overview.
+- The rules an agent actually follows are in [SKILL.md](SKILL.md) and the phase references it routes to:
+    - [Phase 1 — Modular Design](references/phase1-design.md)
+    - [Phase 2 — SBE As Failing Tests](references/phase2-sbe.md)
+    - [Phase 3 — Implementation](references/phase3-tdd.md)
+    - [Phase 4 — Performance Verification](references/phase4-benchmark.md)
+- The bundled scripts:
+    - [count-lines.mjs](scripts/count-lines.mjs) checks the line limit.
+    - [list-planned.mjs](scripts/list-planned.mjs) finds links to targets that do not exist yet.
+    - [list-plans.mjs](scripts/list-plans.mjs) finds deferred plans.
+    - [list-relations.mjs](scripts/list-relations.mjs) validates the document graph and queries links and tags.
 
 [Back to top](#quick-navigation)
