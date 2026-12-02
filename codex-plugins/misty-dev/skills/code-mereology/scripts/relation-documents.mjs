@@ -5,8 +5,8 @@ import path from 'node:path';
 import { scanInlineMarkdown } from './markdown-inline.mjs';
 import { readLines } from './read-lines.mjs';
 
-// 只有組裝文件和模組文件是關係圖節點。
-export const DESIGN_NAME = /^(?:bd|sd)-(?!.*(?:-plan|-perf)\.md$).+\.md$/;
+// plan 與 perf 旁檔只用在模組文件，組裝主題可以用這些字詞結尾。
+export const DESIGN_NAME = /^(?:bd-.+|sd-(?!.*-(?:plan|perf)\.md$).+)\.md$/;
 
 // 三個鍵必須各出現一次，並依其宣告順序排列。
 const HEADER_KEY = /^- `(parts|depends|tags)`:(.*)$/;

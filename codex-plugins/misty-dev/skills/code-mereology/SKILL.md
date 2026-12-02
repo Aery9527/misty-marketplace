@@ -6,8 +6,8 @@ description: >-
   through TDD, measuring a finished feature's performance, or capturing and
   reviewing deferred work in sd-*-plan.md. Also load before modifying existing
   code in a repository under development, so the change is checked against the
-  design document that covers it. Routes each task to one of four phase
-  references.
+  design document that covers it. Routes design work to the applicable phase
+  reference and provides separate rules for maintenance and deferred plans.
 ---
 
 # Code Mereology
@@ -19,12 +19,15 @@ Design documents define module boundaries and behavior; implementation detail li
 - A request only to capture or review deferred plans does not enter a phase. Follow [Deferred Change Plans](#deferred-change-plans) and MUST NOT load a phase reference.
 - When the user chooses to execute a deferred-change entry, treat only that entry as the feature request and match the phase rules below. The entry MUST NOT bypass a design or test confirmation gate.
 - [Phase 1 — Modular Design](references/phase1-design.md): load when the task creates or revises a design document, or splits a feature into modules.
-- [Phase 2 — SBE As Failing Tests](references/phase2-sbe.md): load when a confirmed leaf design document exists and the task defines concrete input/output examples, hunts edge cases, or renders them as failing tests.
+- Load [Phase 2 — SBE As Failing Tests](references/phase2-sbe.md) when a confirmed leaf design document exists and either of these conditions applies.
+    - The task defines concrete input/output examples, finds edge cases, or writes those examples as failing tests.
+    - The task implements that design and no confirmed set of failing tests exists yet.
 - [Phase 3 — Implementation](references/phase3-tdd.md): load when a confirmed set of failing tests exists and the task implements against it.
 - [Phase 4 — Performance Verification](references/phase4-benchmark.md): load when a feature is already implemented and the task measures throughput, latency, or resource cost.
-- Otherwise the task is a feature or module change with no confirmed artifact yet to build on, so load [Phase 1 — Modular Design](references/phase1-design.md). Match the four bullets above first; this one only catches what none of them did.
+- For maintenance that preserves module boundaries and observable behavior, e.g. a local variable rename, follow [Code Changed Outside A Phase](#code-changed-outside-a-phase). MUST NOT load a phase reference.
+- For a remaining feature or module change, load [Phase 1 — Modular Design](references/phase1-design.md) to check or establish its design.
 - Each of the four phases is independently loadable. MUST load only the phase the current task needs, and MUST NOT load a phase reference it does not.
-- The four bullets for Phase 1 to Phase 4, together with the "Otherwise" bullet, are the only phase-reference load decision, and they MUST be matched in order. Every reference states the artifacts it produces, and the phases that depend on earlier output also state the state they must verify before starting, so any single phase is executable from a cold load.
+- MUST match the phase rules, the maintenance rule, and the fallback in order. These are the only rules for choosing a phase reference. Each reference states its outputs and any prerequisites to verify on a cold load.
 
 ## Document Model
 
@@ -33,12 +36,12 @@ Design documents define module boundaries and behavior; implementation detail li
 - Other sections and the references call a `bd` an assembly document, and an `sd` a design document or a module document.
 - Every document carries one role, decided by what its `parts` hold, and the second segment of its file name states that role. A change of role renames the file. See [Role Change](references/phase1-design.md#role-change).
 - Both `bd` and `sd` start with a header in a fixed format. See [Content Rules](#content-rules). For what the `parts` and `depends` of the header may hold, see [Document Attributes](#document-attributes).
-- Each ordinary `sd` MUST be reachable along `parts` from a `bd`; a file with the `plan` or `perf` suffix is exempt. Each partial leaf MUST have an incoming `parts` or `depends` from another document. Planned edges do not establish reachability.
+- Each ordinary `sd` MUST be reachable along `parts` from a `bd`. The `sd-*-plan.md` and `sd-*-perf.md` companion files are exempt. Each partial leaf MUST have an incoming `parts` or `depends` from another document. Planned edges do not establish reachability.
 - MUST NOT form a cycle along `parts` or along `depends`.
 
 ### Topic Layer `bd` Documents
 
-- File name: `bd-<role>-<topic>.md`. (bd = Business Design)
+- File name: `bd-<role>-<topic>.md`. (bd = Business Design) A topic name MAY end in `-plan` or `-perf`.
 - Purpose: describe by topic what the system delivers and how the pieces combine to deliver it. A topic can be a business requirement, an architectural account, or an end-to-end data flow. Its Mermaid diagram MUST show structural roles and the rules governing their relationships.
 - Location: always the `docs/` at a scope root, e.g. the repository root, or a submodule root in a monorepo.
     - The child `bd` of an `atlas` MAY go into a folder named after that `atlas`: the folder sits beside the `atlas` file and has its file name without `.md`, e.g. the child `bd` of `docs/bd-atlas-web.md` go into `docs/bd-atlas-web/`.
@@ -53,7 +56,7 @@ Design documents define module boundaries and behavior; implementation detail li
 
 ### Module Layer `sd` Documents
 
-- File name: `sd-<role>-<feature>[-<suffix>].md`. `<feature>` MUST NOT end in `-perf` or `-plan`, which separates an `sd` from the temporary records with a suffix beside it. (sd = System Design)
+- File name: `sd-<role>-<feature>[-<suffix>].md`. `<feature>` MUST NOT be `plan` or `perf` or end in `-plan` or `-perf`. These names are reserved for companion records. (sd = System Design)
 - Purpose: gather a feature into a module, define a clear module boundary, and state which other modules it depends on.
 - Location: the folder that holds the corresponding code. MUST NOT be put under `docs/`.
 - Roles:
@@ -83,7 +86,7 @@ Design documents define module boundaries and behavior; implementation detail li
 - Each `parts` or `depends` item MUST contain one Markdown inline link and a one-line reason after `: `, without tabs. Describe the target's role for `parts` or the capability or outcome needed for `depends`. For a missing planned document, put `(planned)` between the link and the colon. Remove it when the file exists.
 - A relation link MUST be on one line and have no title. Its label MUST NOT contain square brackets; its destination MUST NOT contain whitespace or parentheses.
 - Link labels MUST be unique within the header. Declare each source/kind/target relationship once. Use exact-case, forward-slash document paths relative to the source. Targets MUST stay within the scan. MUST NOT use absolute paths, query strings, or fragments.
-- Links to another design or assembly document in the repository MUST use its file path in the header. MUST NOT link to that file or one of its fragments from the body. In the body, mention the document as `*label*` using the exact link label. A document absent from the header, e.g. the atlas above an assembly, MUST be named in plain text, because the script rejects body italics that match no header label; MUST NOT add a relation only to permit a mention. Reserve italics for these mentions and use bold for other emphasis. MUST NOT use underscore emphasis or combine a label with bold. Where a label starts or ends with punctuation, the `*` on that side MUST have whitespace, punctuation, or a line boundary outside it. Otherwise Markdown does not render the mention as italics, and the script does not check it. Code links, local headings, external links, and `-plan` or `-perf` links may stay in the body.
+- Links to another design or assembly document in the repository MUST use its file path in the header. MUST NOT link to that file or one of its fragments from the body. In the body, mention the document as `*label*` using the exact link label. A document absent from the header, e.g. the atlas above an assembly, MUST be named in plain text, because the script rejects body italics that match no header label; MUST NOT add a relation only to permit a mention. Reserve italics for these mentions and use bold for other emphasis. MUST NOT use underscore emphasis or combine a label with bold. Where a label starts or ends with punctuation, the `*` on that side MUST have whitespace, punctuation, or a line boundary outside it. Otherwise Markdown does not render the mention as italics, and the script does not check it. Code links, local headings, external links, and links to `sd-*-plan.md` or `sd-*-perf.md` companion files MAY stay in the body.
 - Write declared tags as comma-separated inline code on the `tags` line. A document inherits its ancestors' declared tags through `parts` and takes the union across parents. Declare each tag at the highest applicable node. MUST NOT redeclare inherited tags. `depends` and planned edges do not carry tags.
 - Use one `docs/code-mereology.json` at the repository root, including in a monorepo. The optional `tags` object maps names to descriptions. Names use one to three lowercase alphanumeric segments joined by hyphens. Every declared tag MUST be in the table, and each listed tag MUST be declared by at least one scanned document. The optional `exclude` array lists existing directories relative to the root, using exact case and forward slashes. The script skips each directory and its subtree. An absent config supplies an empty table and exclusion list.
 - Use only `tags` and `exclude` as configuration keys. An exclusion MUST NOT contain `..` or traverse a directory link. The scan also skips version-control directories, `.worktree`, and directory links.
@@ -124,7 +127,12 @@ node <skill-root>/scripts/list-relations.mjs [-a <document> [-f <relations>] [-d
 - `-t` lists candidate documents by effective tag. Use `-a` on a candidate to see its relations. With neither option, the script lists all declared relations and tags. MUST NOT combine `-a` and `-t`.
 - Output is TSV. Edge rows contain source, `parts` or `depends`, target, reason, and optional `planned`. Reverse queries retain the original source and target. Tag rows contain document, `tag`, name, and optional `inherited`.
 - The script validates all documents in the scan, including when a query is given. File or configuration errors return `1`. Invalid arguments return `2`. A successful validation returns `0`.
-- Adopt this workflow only after [list-relations.mjs](scripts/list-relations.mjs) passes a no-option check against the actual repository root. If headers are missing or file names state no role, stop and report the files for the user's migration decision. Retry after migration. Generated copies that duplicate sources MUST be excluded.
+- Adopt this workflow only after [list-relations.mjs](scripts/list-relations.mjs) passes a no-option check against the actual repository root. Generated copies that duplicate sources MUST be excluded.
+- If headers are missing or file names state no role, MUST stop and report the files for the user's migration decision. If the user authorizes migration:
+    1. Classify affected files by purpose. Standalone records previously skipped as `bd-*-plan.md` or `bd-*-perf.md` MUST get names without the `bd-` or `sd-` prefix. Determine the role, header, and file name for each assembly or design document.
+    2. For each affected `code-mereology-leaf` test header, verify that exactly one confirmed leaf owns every behavior tested in that file. Use the document's responsibilities and coverage, including any partial marker. MUST NOT infer ownership from file locations. If no single owner can be verified, MUST stop and report the test file before migrating.
+    3. Update headers and rename the files in the same change. For each renamed `sd`, rename any matching `-plan` and `-perf` companion files in that change. MUST search the repository for each old file name and update relation headers and other references. Update the test headers to point to the verified leaf.
+    4. MUST check the affected scope and `depends` rules specified in [Document Attributes](#document-attributes) and rerun the no-option check before adopting the workflow.
 - Every impact query requires exit `0` before treating stdout as the complete result. On nonzero, use stdout for diagnostics only. Fix errors caused by the current edits and retry. Stop and report errors outside the task and pre-existing errors found outside a phase. Within Phase 1, fix in-scope errors through the normal gates. In Phase 3, return pre-existing graph errors in scope to Phase 1. The Phase 3 rule for correcting an existing partial leaf's contract still applies.
 
 ## Deferred Change Plans
@@ -165,7 +173,7 @@ node <skill-root>/scripts/list-plans.mjs <repository-root>
 - A design document MUST describe behavior and caveats. It MUST NOT duplicate algorithms, control flow, or field-level structure, and MAY name one current implementation only when that choice materially defines the module boundary, the observable behavior, or a compatibility contract.
 - Wherever a document can show a relationship, a data flow, or a state transition as a diagram, it MUST use Mermaid.
 - Mermaid blocks MUST use exactly three backticks and the lower-case `mermaid` info string, with no extra fence attributes, and MUST start in column one. Four-backtick fences, tilde fences, and diagrams indented inside a list item or blockquote MUST NOT be used, because the line count depends on that canonical form.
-- One design document MUST NOT exceed 300 counted lines; a `-perf` record and a `-plan` file are exempt. Counted lines = total file lines minus every line inside a `mermaid` fenced block, fence lines included.
+- One design document MUST NOT exceed 300 counted lines. The `sd-*-plan.md` and `sd-*-perf.md` companion files are exempt. Counted lines = total file lines minus every line inside a `mermaid` fenced block, fence lines included.
 - Exceeding 300 counted lines means the module carries too much cognitive load. Splitting into sub-modules is the only permitted response. Deleting caveats, compressing prose, or moving text into Mermaid to lower the count MUST NOT be done.
 - A link whose target does not exist yet MUST carry the marker `(planned)` immediately after it, and MUST lose that marker once the target exists. It MUST be a single-line inline link carrying no title, whose label holds no bracket and whose destination holds no space or parenthesis. Reference-style links and images MUST NOT be used for it. The planned-link shape MUST NOT appear anywhere it is not a genuine promise — not as an inline-code example, not inside a diagram — because the tooling reads shape alone, and a promise it cannot see reads as a promise already kept. The marker is what lets a reader tell a promise from a fact, and what lets the phase responsible for clearing it find every one by search.
     - For destination matching, whitespace means Unicode `White_Space` plus `U+001C` through `U+001F`. `U+FEFF` within a destination is part of the path.
