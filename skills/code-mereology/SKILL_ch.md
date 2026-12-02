@@ -4,7 +4,7 @@ description: >-
   從設計出發的功能開發流程使用此 skill——建立或修改設計文件、把功能拆分成模組、
   定義 SBE、用 TDD 驅動實作、量測已完成功能的效能，或在 sd-*-plan.md 記錄與檢視
   延後工作。在開發中的 repository 修改既有程式碼前也必須載入，讓修改能對照涵蓋它的
-  設計文件檢查。依任務將工作路由到四個 phase reference 之一。
+  設計文件檢查。將設計相關任務路由到適用的 phase reference，並提供維護工作與延後計畫的規則。
 ---
 
 # Code Mereology
@@ -16,12 +16,15 @@ description: >-
 - 若任務只要求記下或檢視延後的 plan，不進入任何 phase。依照[延後變更計畫](#延後變更計畫)執行，且嚴禁載入 phase reference。
 - 若使用者選擇執行某一筆延後變更條目，只把那筆條目視為 feature request，再依下方規則選擇 phase。該條目嚴禁跳過設計或測試的確認 gate。
 - [Phase 1 — 模組化設計](references/phase1-design_ch.md)：建立或修改設計文件，或是把功能拆分成模組時載入。
-- [Phase 2 — SBE 落成失敗測試](references/phase2-sbe_ch.md)：接續經確認的 leaf 設計文件，且任務是定義具體 input/output 範例、挖掘 edge case，或把它們落成失敗的測試時載入。
+- 已有經確認的 leaf 設計文件，且符合下列任一條件時，載入 [Phase 2 — SBE 落成失敗測試](references/phase2-sbe_ch.md)。
+    - 任務要定義具體的輸入與輸出範例、找出邊界案例，或將範例寫成失敗測試。
+    - 任務要實作這份設計，但還沒有一組經確認的失敗測試。
 - [Phase 3 — 實作](references/phase3-tdd_ch.md)：已有經確認的失敗測試，且任務是對著它做實作時載入。
 - [Phase 4 — 效能驗證](references/phase4-benchmark_ch.md)：功能已實作完成，且任務是量測吞吐、延遲或資源消耗時載入。
-- 其餘情況代表這是一項還沒有既有產出可接續的功能或模組變更，載入 [Phase 1 — 模組化設計](references/phase1-design_ch.md)。必須先比對上面四條；這一條只接住四條都沒接住的任務。
+- 維護工作若維持模組邊界與對外可觀察的行為，例如重新命名區域變數，依照[階段之外的程式碼修改](#階段之外的程式碼修改)執行。嚴禁載入 phase reference。
+- 其餘功能或模組變更，載入 [Phase 1 — 模組化設計](references/phase1-design_ch.md)，核對或建立設計。
 - 四個階段各自可獨立載入，必須依當前任務只載入需要的階段，嚴禁載入當前任務不需要的階段 reference。
-- Phase 1 到 Phase 4 這四條，加上「其餘情況」那一條，是唯一的 phase reference 載入判斷依據，且必須依序比對。每份 reference 都寫明自己的產出物；依賴前一階段產出的那幾個階段，另外寫明動手之前必須驗證的狀態，因此任一階段都能在冷載入的情況下獨立執行。
+- 必須依序比對各階段、維護工作與其餘變更的規則。選擇 phase reference 只依這幾條規則。每份 reference 都寫明產出及冷載入時必須驗證的前置條件。
 
 ## 文件模型
 

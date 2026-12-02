@@ -6,8 +6,8 @@ description: >-
   through TDD, measuring a finished feature's performance, or capturing and
   reviewing deferred work in sd-*-plan.md. Also load before modifying existing
   code in a repository under development, so the change is checked against the
-  design document that covers it. Routes each task to one of four phase
-  references.
+  design document that covers it. Routes design work to the applicable phase
+  reference and provides separate rules for maintenance and deferred plans.
 ---
 
 # Code Mereology
@@ -19,12 +19,15 @@ Design documents define module boundaries and behavior; implementation detail li
 - A request only to capture or review deferred plans does not enter a phase. Follow [Deferred Change Plans](#deferred-change-plans) and MUST NOT load a phase reference.
 - When the user chooses to execute a deferred-change entry, treat only that entry as the feature request and match the phase rules below. The entry MUST NOT bypass a design or test confirmation gate.
 - [Phase 1 — Modular Design](references/phase1-design.md): load when the task creates or revises a design document, or splits a feature into modules.
-- [Phase 2 — SBE As Failing Tests](references/phase2-sbe.md): load when a confirmed leaf design document exists and the task defines concrete input/output examples, hunts edge cases, or renders them as failing tests.
+- Load [Phase 2 — SBE As Failing Tests](references/phase2-sbe.md) when a confirmed leaf design document exists and either of these conditions applies.
+    - The task defines concrete input/output examples, finds edge cases, or writes those examples as failing tests.
+    - The task implements that design and no confirmed set of failing tests exists yet.
 - [Phase 3 — Implementation](references/phase3-tdd.md): load when a confirmed set of failing tests exists and the task implements against it.
 - [Phase 4 — Performance Verification](references/phase4-benchmark.md): load when a feature is already implemented and the task measures throughput, latency, or resource cost.
-- Otherwise the task is a feature or module change with no confirmed artifact yet to build on, so load [Phase 1 — Modular Design](references/phase1-design.md). Match the four bullets above first; this one only catches what none of them did.
+- For maintenance that preserves module boundaries and observable behavior, e.g. a local variable rename, follow [Code Changed Outside A Phase](#code-changed-outside-a-phase). MUST NOT load a phase reference.
+- For a remaining feature or module change, load [Phase 1 — Modular Design](references/phase1-design.md) to check or establish its design.
 - Each of the four phases is independently loadable. MUST load only the phase the current task needs, and MUST NOT load a phase reference it does not.
-- The four bullets for Phase 1 to Phase 4, together with the "Otherwise" bullet, are the only phase-reference load decision, and they MUST be matched in order. Every reference states the artifacts it produces, and the phases that depend on earlier output also state the state they must verify before starting, so any single phase is executable from a cold load.
+- MUST match the phase rules, the maintenance rule, and the fallback in order. These are the only rules for choosing a phase reference. Each reference states its outputs and any prerequisites to verify on a cold load.
 
 ## Document Model
 
