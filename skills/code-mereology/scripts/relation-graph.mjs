@@ -87,7 +87,7 @@ function dependencyIssue({ kind }, { document, target }) {
   const targetName = fileName(target);
   if (sourceName.slice(0, 2) !== targetName.slice(0, 2)) return 'dependency endpoints must have the same kind';
   if (sourceName.startsWith('bd-')) return null;
-  if (roleOf(sourceName) === 'branch' || roleOf(targetName) === 'branch') return 'dependency cannot join a branch';
+  if (roleOf(sourceName) === 'leaf' && roleOf(targetName) === 'branch') return 'a leaf depends on leaves only';
   if (document.partial) return 'a partial leaf cannot declare dependencies';
   return null;
 }

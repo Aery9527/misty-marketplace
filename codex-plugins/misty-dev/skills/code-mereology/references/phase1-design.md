@@ -20,7 +20,7 @@ MUST decide the role before writing a single line, because the file name states 
 - For a design document:
     - If it describes how sub-modules assemble into a larger concept and its substance is links to other design documents, its role is branch: `sd-branch-<feature-name>.md`.
     - If it describes one module's own behavior and links to the target code, its role is leaf: `sd-leaf-<feature-name>.md`.
-    - Decide the role by responsibility. Use `parts` for the child modules of a branch, and `depends` for the capabilities a leaf needs.
+    - Decide the role by responsibility. A branch uses `parts` for its child modules, and MAY use `depends` for the modules its concept needs that are not part of it; a leaf uses `depends` for the capabilities it needs.
     - If it both carries its own concrete behavior and is made up of sub-modules, the role is branch and that behavior MUST be pushed down into child leaf documents.
 
 ## Location Decision
@@ -34,14 +34,14 @@ This section plans the graph — which nodes exist and which edges join them. No
 5. In every scope that owns one of these modules, name the map whose topic the module takes part in — an existing one, or a new `bd-map-<topic-name>.md` named after what the assembled whole delivers rather than after the module itself. Each of them gets an edge to that module's `sd-*.md`. A module taking part in several topics is reached from each of them — a component serves more than one assembly.
 6. If the feature spans submodules, the repository-root atlas for the topic gets an edge to each submodule `bd-*.md` taking part, and never past them into their modules. An edge points at a document, not a directory — Phase 3 walks these in reverse, and a directory is not a node it can follow.
 7. Where the modules of one map fall into groups that each have rules of their own, e.g. the layers of a backend, plan an atlas in its place, with one child assembly per group in the same `docs/`. The atlas gets an edge to each child and none to a module; each child map gets an edge to the modules of its group, and every module of the atlas's subject belongs to one group. Assemblies of other topics keep their own edges to those modules. An existing map that becomes an atlas follows Role Change below.
-8. List dependencies between leaves and between assemblies on the same abstraction level. A leaf depends on capabilities supplied by another leaf. An assembly depends on results delivered by another topic. These results may come through code, files, or a manual workflow. Branches compose their children and do not declare or receive dependencies. Child assemblies of one atlas get a dependency wherever code of one group uses code of another; for existing code, MUST read these from the code, e.g. its imports, and MUST NOT infer them from leaf `depends` alone.
-9. If a dependency points at a leaf whose document does not exist yet, how that leaf enters depends on whether its code exists. Code that does not exist yet MUST be planned into the composition tree of whichever scope owns it, so a confirmation path reaches it. Code that already exists enters as a partial leaf instead — see Partial Leaf below. A dependency edge alone never brings a node into being.
+8. List dependencies between module documents and between assemblies on the same abstraction level. A leaf depends only on capabilities supplied by another leaf. A branch MAY depend on module documents its concept needs that are not part of it, of either role. An assembly depends on results delivered by another topic. These results may come through code, files, or a manual workflow. Child assemblies of one atlas get a dependency wherever code of one group uses code of another; for existing code, MUST read these from the code, e.g. its imports, and MUST NOT infer them from leaf `depends` alone.
+9. If a dependency points at a leaf whose document does not exist yet, how that leaf enters depends on whether its code exists. Code that does not exist yet MUST be planned into the composition tree of whichever scope owns it, so a confirmation path reaches it. Code that already exists enters as a partial leaf instead — see Partial Leaf below. If a dependency points at a branch whose document does not exist yet, it MUST be planned into the composition tree whether or not its code exists, because partial applies to a leaf only. A dependency edge alone never brings a node into being.
 10. Follow the dependency edges for cycles. A cycle MUST be shown to the user before anything is written — it usually means a shared contract wants extracting or a responsibility sits on the wrong side of a boundary. Between child assemblies of one atlas, also check whether a module sits in the wrong group, and show the regrouping that removes the cycle when one exists. Keeping one is the user's explicit call, never the agent's default.
-11. Leaf dependencies and dependencies between submodule assemblies MAY cross submodule boundaries. Root and submodule assemblies MUST NOT have a dependency edge between them. A root assembly reaches participating submodule modules through their own assembly documents.
+11. Dependencies between module documents and dependencies between submodule assemblies MAY cross submodule boundaries. Root and submodule assemblies MUST NOT have a dependency edge between them. A root assembly reaches participating submodule modules through their own assembly documents.
 12. The result is a list of nodes to write and edges to add. Carry it into Recursion And Gates.
 
 - Before changing an existing document, use `-a <document> <repository-root>` and consider the directly related documents. To find topics, use the repository tag table to choose a tag, query `-t <tag> <repository-root>`, and use `-a` for a candidate's relations. Follow [Query and Adoption](../SKILL.md#query-and-adoption) for the script path and failure behavior.
-- For all three document kinds below, use [Header and Tags](../SKILL.md#header-and-tags). In the body, mention another design or assembly document declared in the header as `*label*` using the exact header label, and mention one absent from the header in plain text. During review, check reference-style links and assembly abstraction levels against the document rules.
+- For all three document kinds below, use [Content Rules](../SKILL.md#content-rules) and [Document Attributes](../SKILL.md#document-attributes). In the body, mention another design or assembly document declared in the header as `*label*` using the exact header label, and mention one absent from the header in plain text. During review, check reference-style links and assembly abstraction levels against the document rules.
 
 ## Writing Rules — Assembly Document
 
@@ -85,7 +85,8 @@ flowchart TD
 - MUST organize the document in this order: header, concept, then the composition diagram. Body sections that do not apply MAY be omitted. MUST keep the order.
 - MUST describe the abstract concept and how the child modules compose into it.
 - MUST use Mermaid for composition, dependency, and data flow.
-- MUST list every child design document in `parts` and describe its role. Keep `depends` empty.
+- MUST list every child design document in `parts` and describe its role.
+- List in `depends` the module documents the concept needs that are not part of it, and explain the capability needed; leave it empty when there is none. A child leaf still declares the capabilities it needs itself, and the `depends` of the branch does not replace them.
 - MUST NOT restate the behavior a child document already owns.
 
 ## Partial Leaf
@@ -136,8 +137,9 @@ Triggered when a document exceeds 300 counted lines.
 1. MUST NOT lower the count by deleting caveats, compressing prose, or moving text into Mermaid. Splitting the module is the only permitted response.
 2. Find the seams by responsibility and by data-flow boundary — group content that changes for the same reason.
 3. Promote the document to a branch, following Role Change below, and update `parts` to list the child documents placed beside their code. Keep any tag that applies to all children on the branch.
-4. Move incoming `depends` edges to the child leaves providing the original contracts. Move outgoing `depends` edges to the child leaves that require those capabilities. The branch MUST keep `depends` empty.
-5. Recurse into this phase for every child document.
+4. A split-out document that has low cohesion with the other children and can stand alone need not go into the `parts` of the branch. It MAY become a leaf outside the branch: the branch declares with `depends` the capability it needs from it, and each parent that linked the split document along `parts` also links it along `parts`. Where a tag declared by the split document also applies to it, it MUST declare that tag itself, because it no longer inherits from the branch.
+5. Handle the `depends` edges that pointed at the split document. Where the source is a leaf, MUST move the edge to the leaves providing the original contracts, because a leaf MUST NOT depend on a branch. Where the source is a branch, the edge MAY stay on the promoted branch if the source still needs the whole concept; otherwise move it to the document providing that contract. Move its outgoing `depends` edges to the child leaves that require those capabilities.
+6. Recurse into this phase for every document split out.
 
 ## Promotion Lifecycle
 

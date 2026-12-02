@@ -381,7 +381,7 @@ test('list-relations 驗證普通文件的組成路徑及 partial leaf 的例外
     write(directory, 'service/table/rows/sd-leaf-reader.md', relationDocument());
     write(directory, 'service/table/docs/bd-map-rows.md', relationDocument({ parts: ['[資料列](../rows/sd-branch-table-rows.md): 提供資料'] }));
     write(directory, query, relationDocument({ depends: ['[資料列](../table/rows/sd-branch-table-rows.md): 提供資料'], tags: ['search'] }));
-    assert.match(relations(directory).stderr, /sd-leaf-query\.md:.*branch/);
+    assert.match(relations(directory).stderr, /sd-leaf-query\.md:.*leaves only/);
     write(directory, query, relationDocument({ depends: ['[讀取](../table/rows/sd-leaf-reader.md): 提供資料'], tags: ['search'] }));
     assert.equal(relations(directory).status, 0);
   });
@@ -827,11 +827,14 @@ test('list-relations 拒絕沒有入邊的 partial leaf', () => {
   });
 });
 
-test('list-relations 在 leaf 升格時查到重新接線，並拒絕遺留在 branch 的依賴', () => {
+test('list-relations 在 leaf 升格時查到重新接線，接受 branch 宣告的依賴，並拒絕 leaf 依賴 branch', () => {
   withDirectory(directory => {
     write(directory, 'bd-map-topic.md', relationDocument({ parts: [
       '[UI](sd-leaf-ui.md): 組成', '[Processor](sd-branch-processor.md): 組成', '[Format](sd-leaf-format.md): 組成',
+      '[Report](sd-branch-report.md): 組成',
     ] }));
+    write(directory, 'sd-branch-report.md', relationDocument({ parts: ['[Export](sd-leaf-export.md): 組成'] }));
+    write(directory, 'sd-leaf-export.md', relationDocument());
     const parts = ['[Convert](sd-leaf-convert.md): 組成'];
     const depends = ['[Format](sd-leaf-format.md): 提供格式'];
     write(directory, 'sd-branch-processor.md', relationDocument({ parts }));
@@ -842,10 +845,19 @@ test('list-relations 在 leaf 升格時查到重新接線，並拒絕遺留在 b
       status: 0, stderr: '', stdout: 'sd-leaf-convert.md\tdepends\tsd-leaf-format.md\t提供格式\nsd-leaf-ui.md\tdepends\tsd-leaf-convert.md\t提供轉換\n',
     });
     write(directory, 'sd-branch-processor.md', relationDocument({ parts, depends }));
-    assert.match(relations(directory).stderr, /sd-branch-processor\.md:.*branch/);
-    write(directory, 'sd-branch-processor.md', relationDocument({ parts }));
+    assert.deepEqual(relations(directory, ['-a', 'sd-branch-processor.md', '-f', 'd']), {
+      status: 0, stderr: '', stdout: 'sd-branch-processor.md\tdepends\tsd-leaf-format.md\t提供格式\n',
+    });
+    write(directory, 'sd-branch-report.md', relationDocument({
+      parts: ['[Export](sd-leaf-export.md): 組成'], depends: ['[Processor](sd-branch-processor.md): 提供轉換'],
+    }));
+    assert.deepEqual(relations(directory, ['-a', 'sd-branch-processor.md', '-f', 'u']), {
+      status: 0, stderr: '', stdout: 'sd-branch-report.md\tdepends\tsd-branch-processor.md\t提供轉換\n',
+    });
     write(directory, 'sd-leaf-ui.md', relationDocument({ depends: ['[Processor](sd-branch-processor.md): 提供轉換'] }));
-    assert.match(relations(directory).stderr, /sd-leaf-ui\.md:.*branch/);
+    const result = relations(directory);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /^ERROR sd-leaf-ui\.md:\d+: a leaf depends on leaves only$/m);
   });
 });
 

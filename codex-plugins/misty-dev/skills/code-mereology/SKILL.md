@@ -12,58 +12,69 @@ description: >-
 
 # Code Mereology
 
-Design documents define module boundaries and behavior; implementation detail
-lives in code alone. A confirmed design document becomes concrete SBE examples,
-those examples are written as failing tests, and those tests drive the code.
-The tests are the only home of the specification — it MUST NOT be duplicated
-into a document. An `sd-*-plan.md` file is a disposable record of intended
-future work, not another specification source.
+Design documents define module boundaries and behavior; implementation detail lives in code alone. A confirmed design document becomes concrete SBE examples, those examples are written as failing tests, and those tests drive the code. The tests are the only home of the specification — it MUST NOT be duplicated into a document.
 
 ## Phase Routing
 
 - A request only to capture or review deferred plans does not enter a phase. Follow [Deferred Change Plans](#deferred-change-plans) and MUST NOT load a phase reference.
 - When the user chooses to execute a deferred-change entry, treat only that entry as the feature request and match the phase rules below. The entry MUST NOT bypass a design or test confirmation gate.
-- If the task creates or revises a design document, or splits a feature into modules, load [Phase 1 — Modular Design](references/phase1-design.md).
-- If a confirmed leaf design document exists and the task defines concrete input/output examples, hunts edge cases, or renders them as failing tests, load [Phase 2 — SBE As Failing Tests](references/phase2-sbe.md).
-- If a confirmed set of failing tests exists and the task implements against it, load [Phase 3 — Implementation](references/phase3-tdd.md).
-- If a feature is already implemented and the task measures throughput, latency, or resource cost, load [Phase 4 — Performance Verification](references/phase4-benchmark.md).
+- [Phase 1 — Modular Design](references/phase1-design.md): load when the task creates or revises a design document, or splits a feature into modules.
+- [Phase 2 — SBE As Failing Tests](references/phase2-sbe.md): load when a confirmed leaf design document exists and the task defines concrete input/output examples, hunts edge cases, or renders them as failing tests.
+- [Phase 3 — Implementation](references/phase3-tdd.md): load when a confirmed set of failing tests exists and the task implements against it.
+- [Phase 4 — Performance Verification](references/phase4-benchmark.md): load when a feature is already implemented and the task measures throughput, latency, or resource cost.
 - Otherwise the task is a feature or module change with no confirmed artifact yet to build on, so load [Phase 1 — Modular Design](references/phase1-design.md). Match the four bullets above first; this one only catches what none of them did.
 - Each of the four phases is independently loadable. MUST load only the phase the current task needs, and MUST NOT load a phase reference it does not.
 - The five phase bullets above are the only phase-reference load decision, and they MUST be matched in order. Every reference states the artifacts it produces, and the phases that depend on earlier output also state the state they must verify before starting, so any single phase is executable from a cold load.
 
 ## Document Model
 
-Documentation descends through two layers: a topic layer describing the assembled whole, and a module layer describing the components it is assembled from.
+- Documents describe the system in two layers: `bd` documents of the topic layer describe the assembled whole, and `sd` documents of the module layer describe the components it is assembled from.
+- A `bd` document leads the reader from a topic down to the `sd` documents that describe features, and this builds the context of the whole system.
+- Other sections and the references call a `bd` an assembly document, and an `sd` a design document or a module document.
+- Every document carries one role, decided by what its `parts` hold, and the second segment of its file name states that role. A change of role renames the file. See [Role Change](references/phase1-design.md#role-change).
+- Both `bd` and `sd` start with a header in a fixed format. See [Content Rules](#content-rules). For what the `parts` and `depends` of the header may hold, see [Document Attributes](#document-attributes).
+- Each ordinary `sd` MUST be reachable along `parts` from a `bd`; a file with the `plan` or `perf` suffix is exempt. Each partial leaf MUST have an incoming `parts` or `depends` from another document. Planned edges do not establish reachability.
+- A `parts` cycle is an error. The user decides in Phase 1 whether to keep a `depends` cycle.
 
-- `bd-<role>-<topic-name>.md` — the assembly document, with `<role>` being `atlas` or `map`, living in the `docs/` at a scope root — the repository root, or a submodule root in a monorepo. Its subject is what the assembled whole does: a business requirement, an architectural account, an end-to-end data flow. Its Mermaid diagram MUST show structural roles and the rules governing their relationships. Its header `parts` MUST identify the concrete nodes one level below it. See the [assembly writing rules](references/phase1-design.md#writing-rules--assembly-document). It carries no line limit, and MUST NOT sink into behavior a design document below it already owns.
-- `sd-<role>-<feature-name>.md` — the design document, with `<role>` being `branch` or `leaf`. Its subject is one module — a component the assembly is built from. MUST live in the folder that holds the corresponding code, and MUST NOT be collected under `docs/`. `<feature-name>` MUST NOT end in `-perf` or `-plan`, which separates a design document from the temporary records beside it.
-- `sd-<role>-<feature-name>-plan.md` — a temporary deferred-change plan beside the existing `sd-<role>-<feature-name>.md`. It describes work expected to happen later, is not a specification or graph node, and MAY remain unlinked from every other document. Discovery comes from the plan search, not graph traversal. It carries no line limit, because that limit measures the cognitive load of a design and a plan is deferred intent, not a design.
-- `sd-<role>-<feature-name>-perf.md` — the performance record Phase 4 writes beside the code it measured. It records what was measured once, not how the system is put together, so it is not part of the graph below and no phase walks into it. It carries no line limit, because that limit measures the cognitive load of a design and this is a record of what was measured.
-- The two layers answer different questions: `bd-*.md` answers what the system delivers and how the pieces combine to deliver it; `sd-*.md` answers what one piece does and where its boundary lies. A reader enters through a topic and descends into components.
+### Topic Layer `bd` Documents
 
-Each layer may itself form a tree. Every document carries one role, decided by what its `parts` hold, and its file name states that role:
+- File name: `bd-<role>-<topic>.md`. (bd = Business Design)
+- Purpose: describe by topic what the system delivers and how the pieces combine to deliver it. A topic can be a business requirement, an architectural account, or an end-to-end data flow. Its Mermaid diagram MUST show structural roles and the rules governing their relationships.
+- Location: always the `docs/` at a scope root, e.g. the repository root, or a submodule root in a monorepo.
+- Roles:
+    - `atlas`: a `bd` whose `parts` are `bd` only. It describes what holds between them. It MUST NOT link to an `sd` directly; every `sd` of its subject MUST be linked from a map below it. It serves two cases:
+        - In one `docs/`, it links to the child `bd` that group its modules, e.g. one per layer.
+        - At the repository root, a cross-submodule topic links to the participating submodule `bd` and reaches their modules through them.
+    - `map`: a `bd` whose `parts` are `sd` only. It links to the `sd` in its own scope that take part in the topic.
+- Content limits: it carries no line limit, and MUST NOT sink into behavior an `sd` below it already owns.
 
-- Atlas, `bd-atlas-*.md` — an assembly whose `parts` are assemblies only. It describes what holds between them.
-- Map, `bd-map-*.md` — an assembly whose `parts` are module documents only.
-- Branch, `sd-branch-*.md` — describes an abstract concept and links to its sub-modules' design documents. MUST NOT be the input of Phase 2.
-- Leaf, `sd-leaf-*.md` — describes one module's own behavior and links to the target code. Only a leaf is a valid input of Phase 2.
-- A change of role renames the file. See [Role Change](references/phase1-design.md#role-change).
+### Module Layer `sd` Documents
 
-A module that is already implemented and has no design document MAY enter as a partial leaf when something new depends on it. It describes only the capabilities needed so far. Partial is a property of a leaf. It MUST carry the `code-mereology-partial` marker listing covered capabilities. Phase 2 MUST NOT use it for an excluded capability. When removing the marker or promoting the document to a branch, connect it to an appropriate assembly along `parts` in the same Phase 1. If no appropriate assembly exists, confirm a new one scoped to the conversion with the user. See [Partial Leaf](references/phase1-design.md#partial-leaf).
+- File name: `sd-<role>-<feature>[-<suffix>].md`. `<feature>` MUST NOT end in `-perf` or `-plan`, which separates an `sd` from the temporary records with a suffix beside it. (sd = System Design)
+- Purpose: gather a feature into a module, define a clear module boundary, and state which other modules it depends on.
+- Location: the folder that holds the corresponding code. MUST NOT be put under `docs/`.
+- Roles:
+    - `branch`: describes an abstract concept and how its sub-modules compose into it. It has no concrete behavior of its own, and MUST NOT be the input of Phase 2.
+    - `leaf`: describes one module's own behavior and links to the target code in the body; those code links stay outside the document graph. Only a leaf is a valid input of Phase 2.
+    - Partial leaf: partial is a property of a leaf, not another role, and the file name stays `sd-leaf-`. See [Partial Leaf](references/phase1-design.md#partial-leaf).
+        - A module that is already implemented and has no `sd` MAY enter as a partial leaf when something new depends on it. It describes only the capabilities needed so far.
+        - It MUST carry the `code-mereology-partial` marker listing covered capabilities. Phase 2 MUST NOT use it for an excluded capability.
+        - When removing the marker or promoting the document to a branch, connect it to an appropriate `bd` along `parts` in the same Phase 1. If no appropriate `bd` exists, confirm with the user a new one scoped to the conversion.
+- Suffixes:
+    - `plan`: a temporary deferred-change plan beside the existing `sd`. It describes work expected to happen later, is not a specification or graph node, and MAY remain unlinked from every other document. Discovery comes from the plan search, not graph traversal. It carries no line limit, because that limit measures the cognitive load of a design.
+    - `perf`: the performance record Phase 4 writes beside the code it measured. It records what was measured once, not how the system is put together, so it is not part of the document graph and no phase walks into it. It carries no line limit, because that limit measures the cognitive load of a design and this is a record of what was measured.
 
-### Document Relationships
+### Content Rules
 
-- `parts` identifies what makes up a document's subject.
-    - An atlas links to assemblies of either role, never to a module document. In one `docs/`, it links to the child assemblies that group its modules, e.g. one per layer, and every module document of its subject is linked from a map below it. At the repository root, an atlas for a cross-submodule topic links to the participating submodule assemblies and reaches their modules through them. A submodule assembly MUST keep responsibility within its own scope.
-    - A map links to participating module documents in its own scope. A branch links to its child module documents.
-    - A leaf keeps interface links to its code in the body. Those links stay outside the document graph.
-- `depends` identifies what the subject needs from elsewhere.
-    - A leaf may depend on another leaf across scopes. Partial leaves can receive dependencies and MUST keep their own `parts` and `depends` empty. A branch MUST NOT declare or receive a dependency.
-    - Assembly dependencies express outcomes delivered by another topic, and an assembly of either role may declare or receive them. Root assemblies may depend on other root assemblies. Submodule assemblies may depend on other submodule assemblies across directories. MUST NOT join root and submodule assemblies with `depends`. Child assemblies of one atlas declare with `depends` between them what the code of one group needs from another group. MUST NOT join an assembly with an assembly above or below it along `parts` by `depends`.
-- Each ordinary `sd-*.md` MUST be reachable along `parts` from an assembly. Each partial leaf MUST have an incoming `parts` or `depends` from another document. Planned edges do not establish reachability. A `parts` cycle is an error. The user decides whether to keep a dependency cycle in Phase 1.
-- The script verifies that the file name of each document and of each planned target states a role, that the role agrees with the document's `parts` and partial marker, that both ends of a dependency are the same file kind, and that no dependency involves a branch. Phase 1 verifies what the script does not: the scope of each link and the dependencies between assemblies.
+```text
+# Topic
 
-### Header and Tags
+- `parts`:
+    - [Module](../module/sd-leaf-module.md): Summarize what this document supplies to make up what the current document delivers
+- `depends`:
+    - [Other topic](bd-map-other.md): Summarize the capability or outcome the current document needs from this document
+- `tags`: `frontend`, `backend`
+```
 
 - Start with a `# ` heading, optionally after frontmatter and blank lines. Before the first `## ` heading or end of file, include only blank lines, an optional partial marker immediately beneath H1, and the header. The header MUST contain `parts`, `depends`, and `tags` exactly once in that order. Leave unused values empty.
 - Each `parts` or `depends` item MUST contain one Markdown inline link and a one-line reason after `: `, without tabs. Describe the target's role for `parts` or the capability or outcome needed for `depends`. For a missing planned document, put `(planned)` between the link and the colon. Remove it when the file exists.
@@ -74,14 +85,31 @@ A module that is already implemented and has no design document MAY enter as a p
 - Use one `docs/code-mereology.json` at the repository root, including in a monorepo. The optional `tags` object maps names to descriptions. Names use one to three lowercase alphanumeric segments joined by hyphens. Every declared tag MUST be in the table, and each listed tag MUST be declared by at least one scanned document. The optional `exclude` array lists existing directories relative to the root, using exact case and forward slashes. The script skips each directory and its subtree. An absent config supplies an empty table and exclusion list.
 - Use only `tags` and `exclude` as configuration keys. An exclusion MUST NOT contain `..` or traverse a directory link. The scan also skips version-control directories, `.worktree`, and directory links.
 
-```text
-# Topic
+### Document Attributes
 
-- `parts`:
-    - [Module](../module/sd-leaf-module.md): Delivers the topic's module capability
-- `depends`:
-- `tags`: `backend`
-```
+- A component below means a `bd` or an `sd`, as the `parts` and `depends` rules of each document decide.
+- `parts` states which other components are assembled into what the document delivers. For example, a trading system needs at least an account system and an amount system to be assembled.
+- `depends` states which other components' capabilities the document needs to deliver its content. For example, an amount system depends on the update capability of a database system.
+- Rules for the `parts` and `depends` of each document:
+    - `bd-atlas`: both `parts` and `depends` hold `bd` documents only, forming the widest view of the whole system. `parts` MUST NOT be empty.
+    - `bd-map`:
+        - `parts` holds `sd` documents only, to state which modules are assembled into what the topic delivers.
+        - `depends` holds `bd` documents only, to state the outcome the topic needs from another topic.
+    - `sd-branch`: both `parts` and `depends` hold `sd` documents only, to state that the module is completed by composing, or depending on, several modules of higher cohesion.
+        - `parts` holds the sub-modules that make up the concept, and MUST NOT be empty.
+        - `depends` holds the modules the concept needs that are not part of it, either `sd-branch` or `sd-leaf`. A child leaf still declares the capabilities it needs itself, and the `depends` of the `sd-branch` does not replace them.
+    - `sd-leaf`:
+        - `parts` MUST stay empty, because a leaf is a final feature node that delivers one complete feature; it cannot be composed of further components if the module is to keep high cohesion. It may still be promoted to an `sd-branch` as the system evolves (see [Role Change](references/phase1-design.md#role-change)).
+        - `depends` holds `sd-leaf` documents only, because delivering the feature may need the feature of another module's node, e.g. a service that needs the capability of a dao module.
+    - A partial leaf can receive dependencies, and MUST keep its own `parts` and `depends` empty.
+- Child `bd` of one atlas declare with `depends` between them what the code of one group needs from another group.
+- MUST NOT join a document by `depends` with a document above or below it along `parts`.
+- When the documents in `parts` or `depends` cross scopes (submodules), the rules above still apply, with these limits:
+    - Only an atlas at the repository root may cross scopes with `parts`: it links to the participating submodule `bd` and reaches their modules through them. The `parts` of every other document MUST stay within its own scope.
+    - `depends` between `sd` documents may cross scopes.
+    - Root `bd` may depend on other root `bd`, and submodule `bd` may depend on other submodule `bd` across directories. MUST NOT join root and submodule `bd` with `depends`.
+- `parts` MUST identify the concrete nodes one level below in the document graph. See the [assembly writing rules](references/phase1-design.md#writing-rules--assembly-document).
+- The script verifies that the file name of each document and of each planned target states a role, that the role agrees with the document's `parts` and partial marker, that both ends of a `depends` are the same file kind, that a leaf depends on leaves only, and that a partial leaf declares no `depends`. Phase 1 verifies what the script does not: the scope of each link, the dependencies between `bd` documents, and that no `depends` joins documents above or below each other along `parts`.
 
 ### Query and Adoption
 
@@ -145,9 +173,7 @@ node <skill-root>/scripts/list-plans.mjs <repository-root>
 
 ## Code Changed Outside A Phase
 
-Not every code change arrives through a phase. When one does not, the documents
-still MUST NOT be left describing something the code no longer does.
-
+- Not every code change arrives through a phase. When one does not, the documents still MUST NOT be left describing something the code no longer does.
 - Before changing existing code, look for an `sd-*.md` in its folder. If you find one, run `-a <document> -f pu <repository-root>` and use each relation's reason to select affected documents. Follow [Query and Adoption](#query-and-adoption) on failure.
 - After the change, check each one found against what the code now does, and correct every statement that has stopped being true.
 - Where the change moved the module boundary or altered behavior a caller can observe, correcting the prose is not enough — that is a design change, so return to Phase 1 rather than quietly reshaping the document to fit what was just written.
