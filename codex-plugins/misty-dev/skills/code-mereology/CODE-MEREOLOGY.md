@@ -113,7 +113,7 @@ flowchart TD
 
 | Name | Lives | Subject |
 |------|-------|---------|
-| `bd-<topic>.md` | `docs/` at a scope root | What the assembled whole delivers — a business requirement, an architectural account, an end-to-end data flow |
+| `bd-<topic>.md` | `docs/` at a scope root | What the assembled whole delivers: a business requirement, an architectural account, an end-to-end data flow |
 | `sd-<feature>.md` | Beside the code it describes | One module: its responsibility, boundary, and caveats |
 | `sd-<feature>-plan.md` | Beside its existing design document | Temporary work intended for later, one or more `---`-separated entries per file; outside the document graph, each entry deleted after its delivery |
 | `sd-<feature>-perf.md` | Beside the code it measures | The three most recent performance measurements, each pinned to a commit |
@@ -129,16 +129,15 @@ flowchart TD
 
 ## Decisions Worth Knowing
 
-- These are the choices most likely to surprise someone reading the rules for the first time.
 - **Frozen examples live only in tests.** A deferred entry may carry provisional examples as proposal input, but Phase 2 revalidates them and writes the confirmed cases as failing tests. That entry is then deleted rather than becoming a second source of truth.
 - **Deferred plans are intent, not specification.** They may remain unlinked and wait until the user chooses to execute them. Execution still passes through the normal design and test gates; once the work and design documents agree, the entry is deleted.
 - **A plan entry leads with why, not just what.** A design document keeps attracting change requests after delivery, so one plan file may hold several `---`-separated entries recorded at different times. Each opens with the requirement that prompted it — the delta alone can't tell a later reader whether it's still worth doing once the situation behind it is forgotten.
-- **A design document is capped at 300 lines, diagrams excluded.** Going over is read as the module carrying too much, and the only permitted response is splitting it — compressing the prose to fit is explicitly forbidden.
+- **A design document is capped at 300 lines, diagrams excluded.** Going over means the module carries too much responsibility. The only response is to split it into smaller modules. Compressing the module's information to fit the limit is forbidden.
 - **The user prunes the tests, not a checklist.** Judging concrete inputs and outputs is easier than judging abstract descriptions of them, so what gets reviewed is the tests themselves rather than a list of cases to tick off.
-- **Every test file names its design document in a header comment.** Inferring the owner from what sits next to the code works right up until a folder gains a second design document, and then it breaks silently.
-- **An existing module gets documented one capability at a time.** A new use of an undocumented module starts with a partial leaf covering only the capability needed. Phase 2 can use only covered capabilities. Once the final capability is covered, remove the marker and connect the document to a topic.
-- **Relationships are declared in headers.** `parts` identifies composition. `depends` identifies a required capability or topic outcome. The reason beside a link helps readers decide which documents to open.
-- **Tags follow composition.** A tag declared on a topic applies to its descendants. Inherited tags let a query find module documents without repeating tag declarations.
+- **Every test file names its design document in a header comment.** Without the comment, a second design document in the same folder makes it impossible to tell which design document owns the test.
+- **An existing module gets documented one capability at a time.** A new use of an undocumented module starts with a `partial leaf` that covers only the capability needed, with a marker listing what it covers. Phase 2 can write tests only for capabilities the document already covers; when it needs another one, Phase 1 adds it to the document first. Once every capability of the module is covered, remove the marker: the document becomes an ordinary leaf, and an assembly document `bd-*.md` links to it in `parts`.
+- **Relationships are declared in headers.** `parts` identifies the modules that make up a document's subject. `depends` identifies the capabilities the subject needs from elsewhere. The reason beside a link helps readers decide which documents to open.
+- **Tags follow composition.** A tag declared on a topic is inherited by the documents below it, so each module can omit the repeated tag declaration. One query then finds all the related modules.
 
 [Back to top](#quick-navigation)
 
