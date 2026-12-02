@@ -76,21 +76,21 @@ flowchart TD
 ```mermaid
 flowchart TD
     subgraph TopicLayer["主題層 — 放在 docs/"]
-        RootBd["bd-checkout.md"]
-        SubBd["bd-payment.md"]
+        RootBd["bd-atlas-checkout.md — atlas"]
+        SubBd["bd-map-payment.md — map"]
     end
 
     subgraph ModuleLayer["模組層 — 放在程式旁邊"]
-        Overview["sd-payment.md — overview"]
-        Charge["sd-charge.md — leaf"]
-        Risk["sd-risk.md — leaf"]
+        Branch["sd-branch-payment.md — branch"]
+        Charge["sd-leaf-charge.md — leaf"]
+        Risk["sd-leaf-risk.md — leaf"]
         Code["charge.go"]
     end
 
     RootBd --> SubBd
-    SubBd --> Overview
-    Overview --> Charge
-    Overview --> Risk
+    SubBd --> Branch
+    Branch --> Charge
+    Branch --> Risk
     Charge --> Code
     Charge -.->|"依賴"| Risk
 
@@ -98,11 +98,11 @@ flowchart TD
     classDef module stroke:#2ea043,stroke-width:2px
     classDef code stroke:#797979,stroke-width:2px,stroke-dasharray:4 2
     class RootBd,SubBd topic
-    class Overview,Charge,Risk module
+    class Branch,Charge,Risk module
     class Code code
 ```
 
-- 文件間的實線箭頭表示組成，虛線箭頭表示依賴。`sd-charge.md` 需要風險檢查模組提供能力，因此仍是 leaf。
+- 文件間的實線箭頭表示組成，虛線箭頭表示依賴。`sd-leaf-charge.md` 需要風險檢查模組提供能力，因此仍是 leaf。
 - Leaf 指向程式碼的箭頭是正文中的介面連結。[list-relations.mjs](scripts/list-relations.mjs) 走訪標頭中的文件連結。Phase 3 用它反向找出受影響的上層與依賴者。
 
 [返回開頭](#快速導覽)
@@ -113,17 +113,20 @@ flowchart TD
 
 | 檔名 | 位置 | 主題 |
 |------|------|------|
-| `bd-<主題>.md` | scope 根目錄下的 `docs/` | 組裝起來的整體交付什麼：一項業務需求、一段架構說明、一條端到端的 data flow |
-| `sd-<功能>.md` | 與它所描述的程式碼放在一起 | 單一模組：它的職責、邊界與注意事項 |
-| `sd-<功能>-plan.md` | 與既有設計文件放在一起 | 預計日後執行的暫存工作，每份檔案可有多筆以 `---` 分隔的條目；不在文件圖中，各筆條目交付後個別刪除 |
-| `sd-<功能>-perf.md` | 與它所量測的程式碼放在一起 | 最近三次的效能量測結果，每筆釘在一個 commit 上 |
+| `bd-atlas-<主題>.md` | scope 根目錄下的 `docs/` | 由其他組裝文件組成的組裝：它們之間的關係，以及它們之間成立的事 |
+| `bd-map-<主題>.md` | scope 根目錄下的 `docs/` | 由模組組成的組裝：組裝起來的整體交付什麼，例如一項業務需求、一段架構說明、一條端到端的 data flow |
+| `sd-branch-<功能>.md` | 與它所描述的程式碼放在一起 | 由子模組組成的抽象概念：子模組如何組裝成它 |
+| `sd-leaf-<功能>.md` | 與它所描述的程式碼放在一起 | 單一模組：它的職責、邊界與注意事項 |
+| `sd-<角色>-<功能>-plan.md` | 與既有設計文件放在一起 | 預計日後執行的暫存工作，每份檔案可有多筆以 `---` 分隔的條目；不在文件圖中，各筆條目交付後個別刪除 |
+| `sd-<角色>-<功能>-perf.md` | 與它所量測的程式碼放在一起 | 最近三次的效能量測結果，每筆釘在一個 commit 上 |
 | `docs/code-mereology.json` | Repository 根目錄 | 全庫共用的 tag 表與文件掃描排除目錄 |
 
+- `bd-` 或 `sd-` 檔名的第二段是文件的角色，所以從檔案清單就看得出每份文件裝的是什麼。角色由文件的組成決定，檔名與組成不符時 [list-relations.mjs](scripts/list-relations.mjs) 會報錯。
 - monorepo 採用同一模型的巢狀結構：
-    - repository 根目錄的 `docs/` 說明各 submodule 如何組裝。
+    - repository 根目錄 `docs/` 中的 atlas 說明各 submodule 如何組裝。
     - 每個 submodule 根目錄的 `docs/` 說明自己的內部。
-- 同一個 `docs/` 之內也可以巢狀：組裝文件可以把模組分組，每組寫成一份子組裝文件，例如每層一份。
-    - 上層說明各組之間的關係。
+- 同一個 `docs/` 之內也可以巢狀：atlas 把模組分組，每組寫成一份子組裝文件，例如每層一份。
+    - Atlas 說明各組之間的關係。
     - 每份子層說明自己那一組的內部。
 
 [返回開頭](#快速導覽)
@@ -138,7 +141,8 @@ flowchart TD
 - **設計文件上限 300 行，圖不計入。** 超過就代表這個模組職責過重，唯一處理方式是切分更小的模組，嚴禁為了符合上限而壓縮模組資訊。
 - **由使用者刪減測試，而不是勾選清單。** 判斷具體的 input 與 output 比判斷對它們的抽象描述更容易，因此拿來檢視的是測試本身，而不是一份逐項打勾的案例清單。
 - **每個測試檔都在檔頭註解寫出自己所屬的設計文件。** 若沒有這行註解時，同個資料夾有第二份設計文件就會無法判斷所屬的設計模組。
-- **既有模組是一次補一個能力面。** 新功能依賴沒有設計文件的既有模組時，先寫一份只涵蓋所需能力的 `partial leaf`，並以標記列出已寫的能力。Phase 2 只能為已寫進文件的能力寫測試；需要其他能力時，先回到 Phase 1 把它補進文件。模組的所有能力都寫完後，移除標記，它就成為一般的 leaf，並由一份組裝文件 `bd-*.md` 的 `parts` 連到它。
+- **既有模組是一次補一個能力面。** 新功能依賴沒有設計文件的既有模組時，先寫一份只涵蓋所需能力的 `partial leaf`，並以標記列出已寫的能力。Phase 2 只能為已寫進文件的能力寫測試；需要其他能力時，先回到 Phase 1 把它補進文件。模組的所有能力都寫完後，移除標記，它就成為一般的 leaf，並由一份 map 的 `parts` 連到它。
+- **檔名寫出角色。** 每份文件是 atlas、map、branch 或 leaf，檔名寫明是哪一種。角色改變時，例如 leaf 被切分成 branch，必須改檔名，並在同一次變更中更新每一處對舊檔名的引用。
 - **文件關係宣告在標頭。** `parts` 記錄文件的主題由哪些模組組成。`depends` 記錄需要外部提供什麼功能。每個連結附上理由，幫助讀者判斷要開啟哪些文件。
 - **Tag 沿組成傳遞。** 主題宣告的 tag 會透過繼承傳遞給下層，每個模組就可省略重複的 tag 宣告。透過查詢就能一次找到所有相關模組。
 

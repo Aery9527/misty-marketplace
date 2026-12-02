@@ -76,21 +76,21 @@ flowchart TD
 ```mermaid
 flowchart TD
     subgraph TopicLayer["Topic layer — under docs/"]
-        RootBd["bd-checkout.md"]
-        SubBd["bd-payment.md"]
+        RootBd["bd-atlas-checkout.md — atlas"]
+        SubBd["bd-map-payment.md — map"]
     end
 
     subgraph ModuleLayer["Module layer — beside the code"]
-        Overview["sd-payment.md — overview"]
-        Charge["sd-charge.md — leaf"]
-        Risk["sd-risk.md — leaf"]
+        Branch["sd-branch-payment.md — branch"]
+        Charge["sd-leaf-charge.md — leaf"]
+        Risk["sd-leaf-risk.md — leaf"]
         Code["charge.go"]
     end
 
     RootBd --> SubBd
-    SubBd --> Overview
-    Overview --> Charge
-    Overview --> Risk
+    SubBd --> Branch
+    Branch --> Charge
+    Branch --> Risk
     Charge --> Code
     Charge -.->|"depends on"| Risk
 
@@ -98,11 +98,11 @@ flowchart TD
     classDef module stroke:#2ea043,stroke-width:2px
     classDef code stroke:#797979,stroke-width:2px,stroke-dasharray:4 2
     class RootBd,SubBd topic
-    class Overview,Charge,Risk module
+    class Branch,Charge,Risk module
     class Code code
 ```
 
-- Solid arrows between documents are composition. The dashed arrow is a dependency. `sd-charge.md` stays a leaf because it needs risk checking as a capability.
+- Solid arrows between documents are composition. The dashed arrow is a dependency. `sd-leaf-charge.md` stays a leaf because it needs risk checking as a capability.
 - The arrow from a leaf to code is an interface link in the body. [list-relations.mjs](scripts/list-relations.mjs) follows the links between documents in their headers. Phase 3 uses it in reverse to find affected parents and dependents.
 
 [Back to top](#quick-navigation)
@@ -113,17 +113,20 @@ flowchart TD
 
 | Name | Lives | Subject |
 |------|-------|---------|
-| `bd-<topic>.md` | `docs/` at a scope root | What the assembled whole delivers: a business requirement, an architectural account, an end-to-end data flow |
-| `sd-<feature>.md` | Beside the code it describes | One module: its responsibility, boundary, and caveats |
-| `sd-<feature>-plan.md` | Beside its existing design document | Temporary work intended for later, one or more `---`-separated entries per file; outside the document graph, each entry deleted after its delivery |
-| `sd-<feature>-perf.md` | Beside the code it measures | The three most recent performance measurements, each pinned to a commit |
+| `bd-atlas-<topic>.md` | `docs/` at a scope root | An assembly made of other assemblies: how they relate and what holds between them |
+| `bd-map-<topic>.md` | `docs/` at a scope root | An assembly made of modules: what the assembled whole delivers, e.g. a business requirement, an architectural account, an end-to-end data flow |
+| `sd-branch-<feature>.md` | Beside the code it describes | An abstract concept made of sub-modules: how they compose into it |
+| `sd-leaf-<feature>.md` | Beside the code it describes | One module: its responsibility, boundary, and caveats |
+| `sd-<role>-<feature>-plan.md` | Beside its existing design document | Temporary work intended for later, one or more `---`-separated entries per file; outside the document graph, each entry deleted after its delivery |
+| `sd-<role>-<feature>-perf.md` | Beside the code it measures | The three most recent performance measurements, each pinned to a commit |
 | `docs/code-mereology.json` | Repository root | One tag table and directory exclusions for the document scan |
 
+- The second part of a `bd-` or `sd-` file name is the document's role, so a file listing shows what each document holds. The role follows from what the document is made of, and [list-relations.mjs](scripts/list-relations.mjs) rejects a name that disagrees.
 - A monorepo nests the same model:
-    - The `docs/` at the repository root says how the submodules assemble.
+    - An atlas in the `docs/` at the repository root says how the submodules assemble.
     - The `docs/` at each submodule root says how its own internals work.
-- One `docs/` may nest it too: an assembly may group its modules into child assemblies, e.g. one per layer.
-    - The parent says how the groups relate.
+- One `docs/` may nest it too: an atlas groups the modules into child assemblies, e.g. one per layer.
+    - The atlas says how the groups relate.
     - Each child says what its group holds.
 
 [Back to top](#quick-navigation)
@@ -138,7 +141,8 @@ flowchart TD
 - **A design document is capped at 300 lines, diagrams excluded.** Going over means the module carries too much responsibility. The only response is to split it into smaller modules. Compressing the module's information to fit the limit is forbidden.
 - **The user prunes the tests, not a checklist.** Judging concrete inputs and outputs is easier than judging abstract descriptions of them, so what gets reviewed is the tests themselves rather than a list of cases to tick off.
 - **Every test file names its design document in a header comment.** Without the comment, a second design document in the same folder makes it impossible to tell which design document owns the test.
-- **An existing module gets documented one capability at a time.** A new use of an undocumented module starts with a `partial leaf` that covers only the capability needed, with a marker listing what it covers. Phase 2 can write tests only for capabilities the document already covers; when it needs another one, Phase 1 adds it to the document first. Once every capability of the module is covered, remove the marker: the document becomes an ordinary leaf, and an assembly document `bd-*.md` links to it in `parts`.
+- **An existing module gets documented one capability at a time.** A new use of an undocumented module starts with a `partial leaf` that covers only the capability needed, with a marker listing what it covers. Phase 2 can write tests only for capabilities the document already covers; when it needs another one, Phase 1 adds it to the document first. Once every capability of the module is covered, remove the marker: the document becomes an ordinary leaf, and a map links to it in `parts`.
+- **The file name states the role.** Each document is an atlas, a map, a branch, or a leaf, and the name says which. When the role changes, e.g. a leaf is split into a branch, the file is renamed and every reference to the old name is updated in the same change.
 - **Relationships are declared in headers.** `parts` identifies the modules that make up a document's subject. `depends` identifies the capabilities the subject needs from elsewhere. The reason beside a link helps readers decide which documents to open.
 - **Tags follow composition.** A tag declared on a topic is inherited by the documents below it, so each module can omit the repeated tag declaration. One query then finds all the related modules.
 

@@ -278,23 +278,23 @@ function relations(root, args = []) {
 function relationExample(directory) {
   const files = {
     'docs/code-mereology.json': '{"tags": {"backend": "後端服務層", "persistence": "資料存取", "search": "查詢功能"}}\n',
-    'docs/bd-backend-layers.md': relationDocument({
+    'docs/bd-map-backend-layers.md': relationDocument({
       title: '後端服務層',
-      parts: ['[資料表](../service/table/sd-table.md): 保存資料列與資料表結構', '[查詢](../service/query/sd-query.md): 依條件查出資料列'],
+      parts: ['[資料表](../service/table/sd-branch-table.md): 保存資料列與資料表結構', '[查詢](../service/query/sd-leaf-query.md): 依條件查出資料列'],
       tags: ['backend'],
     }),
-    'service/table/sd-table.md': relationDocument({
+    'service/table/sd-branch-table.md': relationDocument({
       title: '資料表',
-      parts: ['[資料列讀寫](rows/sd-table-rows.md): 讀寫資料列', '[資料表結構](schema/sd-table-schema.md): 定義欄位與型別'],
+      parts: ['[資料列讀寫](rows/sd-leaf-table-rows.md): 讀寫資料列', '[資料表結構](schema/sd-leaf-table-schema.md): 定義欄位與型別'],
       tags: ['persistence'],
     }),
-    'service/table/rows/sd-table-rows.md': relationDocument({
+    'service/table/rows/sd-leaf-table-rows.md': relationDocument({
       title: '資料列讀寫',
-      depends: ['[資料表結構](../schema/sd-table-schema.md): 寫入前依結構驗證每一列的欄位', '[列快取](../cache/sd-row-cache.md) (planned): 讀取時先查快取'],
+      depends: ['[資料表結構](../schema/sd-leaf-table-schema.md): 寫入前依結構驗證每一列的欄位', '[列快取](../cache/sd-leaf-row-cache.md) (planned): 讀取時先查快取'],
     }),
-    'service/table/schema/sd-table-schema.md': relationDocument({ title: '資料表結構' }),
-    'service/query/sd-query.md': relationDocument({
-      title: '查詢', depends: ['[資料表結構](../table/schema/sd-table-schema.md): 依結構解析查詢條件中的欄位'], tags: ['search'],
+    'service/table/schema/sd-leaf-table-schema.md': relationDocument({ title: '資料表結構' }),
+    'service/query/sd-leaf-query.md': relationDocument({
+      title: '查詢', depends: ['[資料表結構](../table/schema/sd-leaf-table-schema.md): 依結構解析查詢條件中的欄位'], tags: ['search'],
     }),
   };
   for (const [file, content] of Object.entries(files)) write(directory, file, content);
@@ -304,11 +304,11 @@ function relationExample(directory) {
 test('list-relations 逐字輸出全庫、直接關係、全部上層與 tag 候選', () => {
   withDirectory(directory => {
     const files = relationExample(directory);
-    const topic = 'docs/bd-backend-layers.md';
-    const query = 'service/query/sd-query.md';
-    const rows = 'service/table/rows/sd-table-rows.md';
-    const schema = 'service/table/schema/sd-table-schema.md';
-    const table = 'service/table/sd-table.md';
+    const topic = 'docs/bd-map-backend-layers.md';
+    const query = 'service/query/sd-leaf-query.md';
+    const rows = 'service/table/rows/sd-leaf-table-rows.md';
+    const schema = 'service/table/schema/sd-leaf-table-schema.md';
+    const table = 'service/table/sd-branch-table.md';
     const topicTable = topic + '\tparts\t' + table + '\t保存資料列與資料表結構\n';
     const usesSchema = query + '\tdepends\t' + schema + '\t依結構解析查詢條件中的欄位\n'
       + rows + '\tdepends\t' + schema + '\t寫入前依結構驗證每一列的欄位\n';
@@ -319,7 +319,7 @@ test('list-relations 逐字輸出全庫、直接關係、全部上層與 tag 候
         + topic + '\tparts\t' + query + '\t依條件查出資料列\n' + topic + '\ttag\tbackend\n'
         + query + '\tdepends\t' + schema + '\t依結構解析查詢條件中的欄位\n' + query + '\ttag\tsearch\n'
         + rows + '\tdepends\t' + schema + '\t寫入前依結構驗證每一列的欄位\n'
-        + rows + '\tdepends\tservice/table/cache/sd-row-cache.md\t讀取時先查快取\tplanned\n'
+        + rows + '\tdepends\tservice/table/cache/sd-leaf-row-cache.md\t讀取時先查快取\tplanned\n'
         + table + '\tparts\t' + rows + '\t讀寫資料列\n' + tableSchema + table + '\ttag\tpersistence\n'],
       [['-a', schema], usesSchema + tagOfSchema + tableSchema],
       [['-a', schema, '-f', 'p', '-d', 'a'], topicTable + tagOfSchema + tableSchema],
@@ -332,7 +332,7 @@ test('list-relations 逐字輸出全庫、直接關係、全部上層與 tag 候
       write(directory, file, '\uFEFF' + content.replaceAll('\n', '\r\n'));
     }
     assert.deepEqual(relations(directory, cases[1][0]), { status: 0, stdout: cases[1][1], stderr: '' });
-    assert.deepEqual(relations(path.join(directory, 'service'), ['-a', 'table/schema/sd-table-schema.md', '..']),
+    assert.deepEqual(relations(path.join(directory, 'service'), ['-a', 'table/schema/sd-leaf-table-schema.md', '..']),
       { status: 0, stdout: cases[1][1], stderr: '' });
   });
 });
@@ -340,20 +340,20 @@ test('list-relations 逐字輸出全庫、直接關係、全部上層與 tag 候
 test('list-relations 驗證繼承、合併上層 tag，並維持診斷行號', () => {
   withDirectory(directory => {
     const files = relationExample(directory);
-    const rows = 'service/table/rows/sd-table-rows.md';
+    const rows = 'service/table/rows/sd-leaf-table-rows.md';
     write(directory, rows, files[rows].replace('- `tags`:', '- `tags`: `backend`'));
     let result = relations(directory, ['-a', rows, '-f', 'u']);
     assert.equal(result.status, 1);
-    assert.equal(result.stderr, 'ERROR ' + rows + ':7: tag "backend" is inherited from docs/bd-backend-layers.md\n');
+    assert.equal(result.stderr, 'ERROR ' + rows + ':7: tag "backend" is inherited from docs/bd-map-backend-layers.md\n');
     write(directory, rows, files[rows]);
-    write(directory, 'docs/bd-orders.md', relationDocument({
+    write(directory, 'docs/bd-map-orders.md', relationDocument({
       parts: ['[資料列](../' + rows + '): 讀寫訂單資料'], tags: ['search'],
     }));
     result = relations(directory, ['-a', rows, '-f', 'u']);
     assert.deepEqual(result, { status: 0, stderr: '', stdout: ['backend', 'persistence', 'search']
       .map(tag => rows + '\ttag\t' + tag + '\tinherited\n').join('') });
-    fs.unlinkSync(path.join(directory, 'docs/bd-orders.md'));
-    const query = 'service/query/sd-query.md';
+    fs.unlinkSync(path.join(directory, 'docs/bd-map-orders.md'));
+    const query = 'service/query/sd-leaf-query.md';
     write(directory, query, files[query].replace('- `tags`: `search`', '- `tags`:'));
     assert.equal(relations(directory).stderr, 'ERROR docs/code-mereology.json: tag "search" is not declared by any document\n');
   });
@@ -362,28 +362,32 @@ test('list-relations 驗證繼承、合併上層 tag，並維持診斷行號', (
 test('list-relations 驗證普通文件的組成路徑及 partial leaf 的例外與轉換', () => {
   withDirectory(directory => {
     const files = relationExample(directory);
-    const table = 'service/table/sd-table.md';
-    const rows = 'service/table/rows/sd-table-rows.md';
-    const query = 'service/query/sd-query.md';
-    write(directory, table, files[table].split('\n').filter(line => !line.includes('rows/sd-table-rows.md')).join('\n'));
-    assert.match(relations(directory).stderr, /sd-table-rows\.md: .*not reachable/);
-    write(directory, query, relationDocument({ depends: ['[資料列](../table/rows/sd-table-rows.md): 提供資料'], tags: ['search'] }));
-    assert.match(relations(directory).stderr, /sd-table-rows\.md: .*not reachable/);
+    const table = 'service/table/sd-branch-table.md';
+    const rows = 'service/table/rows/sd-leaf-table-rows.md';
+    const query = 'service/query/sd-leaf-query.md';
+    write(directory, table, files[table].split('\n').filter(line => !line.includes('rows/sd-leaf-table-rows.md')).join('\n'));
+    assert.match(relations(directory).stderr, /sd-leaf-table-rows\.md: .*not reachable/);
+    write(directory, query, relationDocument({ depends: ['[資料列](../table/rows/sd-leaf-table-rows.md): 提供資料'], tags: ['search'] }));
+    assert.match(relations(directory).stderr, /sd-leaf-table-rows\.md: .*not reachable/);
     write(directory, rows, relationDocument({ partial: true }));
     assert.equal(relations(directory).status, 0);
     write(directory, rows, relationDocument());
     assert.equal(relations(directory).status, 1);
-    write(directory, 'service/table/docs/bd-rows.md', relationDocument({ parts: ['[資料列](../rows/sd-table-rows.md): 提供資料'] }));
+    write(directory, 'service/table/docs/bd-map-rows.md', relationDocument({ parts: ['[資料列](../rows/sd-leaf-table-rows.md): 提供資料'] }));
     assert.equal(relations(directory).status, 0);
-    write(directory, rows, relationDocument({ parts: ['[實作](sd-reader.md): 讀取'] }));
-    write(directory, 'service/table/rows/sd-reader.md', relationDocument());
-    assert.match(relations(directory).stderr, /sd-query\.md:.*overview/);
-    write(directory, query, relationDocument({ depends: ['[讀取](../table/rows/sd-reader.md): 提供資料'], tags: ['search'] }));
+    const promoted = 'service/table/rows/sd-branch-table-rows.md';
+    fs.renameSync(path.join(directory, rows), path.join(directory, promoted));
+    write(directory, promoted, relationDocument({ parts: ['[實作](sd-leaf-reader.md): 讀取'] }));
+    write(directory, 'service/table/rows/sd-leaf-reader.md', relationDocument());
+    write(directory, 'service/table/docs/bd-map-rows.md', relationDocument({ parts: ['[資料列](../rows/sd-branch-table-rows.md): 提供資料'] }));
+    write(directory, query, relationDocument({ depends: ['[資料列](../table/rows/sd-branch-table-rows.md): 提供資料'], tags: ['search'] }));
+    assert.match(relations(directory).stderr, /sd-leaf-query\.md:.*branch/);
+    write(directory, query, relationDocument({ depends: ['[讀取](../table/rows/sd-leaf-reader.md): 提供資料'], tags: ['search'] }));
     assert.equal(relations(directory).status, 0);
   });
   withDirectory(directory => {
     relationExample(directory);
-    fs.unlinkSync(path.join(directory, 'docs/bd-backend-layers.md'));
+    fs.unlinkSync(path.join(directory, 'docs/bd-map-backend-layers.md'));
     const { status, stderr } = relations(directory);
     assert.equal(status, 1);
     assert.equal((stderr.match(/not reachable/g) ?? []).length, 4);
@@ -393,25 +397,25 @@ test('list-relations 驗證普通文件的組成路徑及 partial leaf 的例外
 
 test('list-relations 驗證全庫、遷移後回溯上層，並排除封裝副本', () => {
   withDirectory(directory => {
-    const top = 'docs/bd-topic.md';
-    const leaf = 'service/sd-leaf.md';
+    const top = 'docs/bd-map-topic.md';
+    const leaf = 'service/sd-leaf-leaf.md';
     write(directory, leaf, relationDocument());
-    write(directory, top, '# 主題\n\n## 說明\n\n[Leaf](../service/sd-leaf.md)\n');
+    write(directory, top, '# 主題\n\n## 說明\n\n[Leaf](../service/sd-leaf-leaf.md)\n');
     let result = relations(directory, ['-a', leaf, '-f', 'p']);
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /docs\/bd-topic\.md:.*header/);
-    const source = relationDocument({ parts: ['[Leaf](../service/sd-leaf.md): 提供能力'] });
+    assert.match(result.stderr, /docs\/bd-map-topic\.md:.*header/);
+    const source = relationDocument({ parts: ['[Leaf](../service/sd-leaf-leaf.md): 提供能力'] });
     write(directory, top, source);
     const expected = { status: 0, stdout: top + '\tparts\t' + leaf + '\t提供能力\n', stderr: '' };
     assert.deepEqual(relations(directory, ['-a', leaf, '-f', 'p']), expected);
     write(directory, 'copies/' + top, source);
     write(directory, 'copies/' + leaf, relationDocument());
-    write(directory, 'copies/sd-kept-plan.md', '');
+    write(directory, 'copies/sd-leaf-kept-plan.md', '');
     write(directory, 'docs/code-mereology.json', '{"exclude":["copies"]}');
     assert.deepEqual(relations(directory), expected);
     assert.equal(relations(directory, ['-a', 'copies/' + leaf]).status, 2);
-    assert.equal(run('list-plans.mjs', [], directory).stdout, 'copies/sd-kept-plan.md\n');
-    write(directory, top, relationDocument({ parts: ['[副本](../copies/service/sd-leaf.md): 排除項'] }));
+    assert.equal(run('list-plans.mjs', [], directory).stdout, 'copies/sd-leaf-kept-plan.md\n');
+    write(directory, top, relationDocument({ parts: ['[副本](../copies/service/sd-leaf-leaf.md): 排除項'] }));
     assert.match(relations(directory).stderr, /excluded/);
   });
 });
@@ -419,13 +423,13 @@ test('list-relations 驗證全庫、遷移後回溯上層，並排除封裝副�
 test('list-relations 固定錯誤優先序與參數規則', () => {
   withDirectory(directory => {
     const configuration = 'docs/code-mereology.json';
-    write(directory, 'docs/bd-topic.md', relationDocument());
+    write(directory, 'docs/bd-map-topic.md', relationDocument());
     write(directory, configuration, '{');
     const invalidOptions = [
-      ['--about'], ['-a'], ['-a', 'docs/bd-topic.md', '-t', 'sample'], ['-f', 'p'],
-      ['-d', '2'], ['-a', 'docs/bd-topic.md', '-f', 'px'], ['-a', 'docs/bd-topic.md', '-f', 'pp'],
-      ['-a', 'docs/bd-topic.md', '-d', '0'], ['-a', 'docs/bd-topic.md', '-d', '1.5'],
-      ['missing-root'], ['docs/bd-topic.md'],
+      ['--about'], ['-a'], ['-a', 'docs/bd-map-topic.md', '-t', 'sample'], ['-f', 'p'],
+      ['-d', '2'], ['-a', 'docs/bd-map-topic.md', '-f', 'px'], ['-a', 'docs/bd-map-topic.md', '-f', 'pp'],
+      ['-a', 'docs/bd-map-topic.md', '-d', '0'], ['-a', 'docs/bd-map-topic.md', '-d', '1.5'],
+      ['missing-root'], ['docs/bd-map-topic.md'],
     ];
     for (const args of invalidOptions) {
       const { status, stdout, stderr } = relations(directory, args);
@@ -433,7 +437,7 @@ test('list-relations 固定錯誤優先序與參數規則', () => {
       assert.equal(stdout, '');
       assert.doesNotMatch(stderr, /code-mereology\.json/);
     }
-    for (const args of [['-t', 'missing'], ['-t', 'Backend'], ['-a', 'sd-missing.md']]) {
+    for (const args of [['-t', 'missing'], ['-t', 'Backend'], ['-a', 'sd-leaf-missing.md']]) {
       const { status, stdout, stderr } = relations(directory, args);
       assert.equal(status, 1);
       assert.equal(stdout, '');
@@ -441,8 +445,8 @@ test('list-relations 固定錯誤優先序與參數規則', () => {
     }
     write(directory, configuration, '{}');
     for (const args of [
-      ['-t', 'missing'], ['-t', 'Backend'], ['-a', 'sd-missing.md'], ['-a', 'Docs/bd-topic.md'],
-      ['-a', 'docs/bd-topic.MD'], ['-a', 'docs'], ['-a', '../sd-outside.md'],
+      ['-t', 'missing'], ['-t', 'Backend'], ['-a', 'sd-leaf-missing.md'], ['-a', 'Docs/bd-map-topic.md'],
+      ['-a', 'docs/bd-map-topic.MD'], ['-a', 'docs'], ['-a', '../sd-leaf-outside.md'],
     ]) {
       const { status, stdout } = relations(directory, args);
       assert.equal(status, 2);
@@ -457,10 +461,10 @@ test('list-relations 驗證設定結構與排除路徑', () => {
       '[]', '{"unknown":true}', '{"tags":[]}', '{"tags":{"backend":1}}', '{"tags":{"Backend":"x"}}',
       '{"tags":{"a-b-c-d":"x"}}', '{"exclude":"copies"}', '{"exclude":[1]}', '{"exclude":["."]}',
       '{"exclude":["../outside"]}', '{"exclude":["/outside"]}', '{"exclude":["missing"]}', '{"exclude":["Copies"]}',
-      '{"exclude":["docs/bd-topic.md"]}', Buffer.from([0xff, 0xfe]),
+      '{"exclude":["docs/bd-map-topic.md"]}', Buffer.from([0xff, 0xfe]),
     ];
     write(directory, 'copies/marker.txt', '');
-    write(directory, 'docs/bd-topic.md', relationDocument());
+    write(directory, 'docs/bd-map-topic.md', relationDocument());
     for (const config of invalid) {
       write(directory, 'docs/code-mereology.json', config);
       const { status, stdout, stderr } = relations(directory);
@@ -473,8 +477,8 @@ test('list-relations 驗證設定結構與排除路徑', () => {
 
 test('list-relations 略過目錄連結及版本控制與暫存工作目錄', context => {
   withDirectory(directory => {
-    write(directory, 'real/bd-topic.md', relationDocument());
-    for (const folder of ['.git', '.hg', '.svn', '.worktree']) write(directory, folder + '/bd-bad.md', '沒有區塊');
+    write(directory, 'real/bd-map-topic.md', relationDocument());
+    for (const folder of ['.git', '.hg', '.svn', '.worktree']) write(directory, folder + '/bd-map-bad.md', '沒有區塊');
     const alias = path.join(directory, 'directory-link');
     try {
       fs.symlinkSync(path.join(directory, 'real'), alias, process.platform === 'win32' ? 'junction' : 'dir');
@@ -484,7 +488,7 @@ test('list-relations 略過目錄連結及版本控制與暫存工作目錄', co
       return;
     }
     assert.deepEqual(relations(directory), { status: 0, stdout: '', stderr: '' });
-    assert.equal(relations(directory, ['-a', 'directory-link/bd-topic.md']).status, 2);
+    assert.equal(relations(directory, ['-a', 'directory-link/bd-map-topic.md']).status, 2);
     write(directory, 'docs/code-mereology.json', '{"exclude":["directory-link"]}');
     assert.equal(relations(directory).status, 1);
   });
@@ -492,37 +496,37 @@ test('list-relations 略過目錄連結及版本控制與暫存工作目錄', co
 
 test('list-relations 區分依賴環與組成環，依最短距離走訪且每條邊只列一次', () => {
   withDirectory(directory => {
-    write(directory, 'bd-topic.md', relationDocument({
-      parts: ['a', 'b', 'c', 'd'].map(name => '[' + name + '](sd-' + name + '.md): 組成'),
+    write(directory, 'bd-map-topic.md', relationDocument({
+      parts: ['a', 'b', 'c', 'd'].map(name => '[' + name + '](sd-leaf-' + name + '.md): 組成'),
     }));
     for (const [name, dependencies] of Object.entries({ a: ['b'], b: ['a'], c: [], d: [] })) {
-      write(directory, 'sd-' + name + '.md', relationDocument({
-        depends: dependencies.map(target => '[' + target + '](sd-' + target + '.md): 依賴'),
+      write(directory, 'sd-leaf-' + name + '.md', relationDocument({
+        depends: dependencies.map(target => '[' + target + '](sd-leaf-' + target + '.md): 依賴'),
       }));
     }
-    const cycle = relations(directory, ['-a', 'sd-a.md', '-f', 'd', '-d', 'a']);
-    assert.deepEqual(cycle, { status: 0, stderr: '', stdout: 'sd-a.md\tdepends\tsd-b.md\t依賴\nsd-b.md\tdepends\tsd-a.md\t依賴\n' });
+    const cycle = relations(directory, ['-a', 'sd-leaf-a.md', '-f', 'd', '-d', 'a']);
+    assert.deepEqual(cycle, { status: 0, stderr: '', stdout: 'sd-leaf-a.md\tdepends\tsd-leaf-b.md\t依賴\nsd-leaf-b.md\tdepends\tsd-leaf-a.md\t依賴\n' });
     for (const [name, dependencies] of Object.entries({ a: ['b', 'c'], b: ['d'], c: ['b'] })) {
-      write(directory, 'sd-' + name + '.md', relationDocument({
-        depends: dependencies.map(target => '[' + target + '](sd-' + target + '.md): 依賴'),
+      write(directory, 'sd-leaf-' + name + '.md', relationDocument({
+        depends: dependencies.map(target => '[' + target + '](sd-leaf-' + target + '.md): 依賴'),
       }));
     }
-    const merged = relations(directory, ['-a', 'sd-a.md', '-f', 'd', '-d', '2']);
+    const merged = relations(directory, ['-a', 'sd-leaf-a.md', '-f', 'd', '-d', '2']);
     assert.deepEqual(merged, { status: 0, stderr: '', stdout: [
-      'sd-a.md\tdepends\tsd-b.md\t依賴\n', 'sd-a.md\tdepends\tsd-c.md\t依賴\n',
-      'sd-b.md\tdepends\tsd-d.md\t依賴\n', 'sd-c.md\tdepends\tsd-b.md\t依賴\n',
+      'sd-leaf-a.md\tdepends\tsd-leaf-b.md\t依賴\n', 'sd-leaf-a.md\tdepends\tsd-leaf-c.md\t依賴\n',
+      'sd-leaf-b.md\tdepends\tsd-leaf-d.md\t依賴\n', 'sd-leaf-c.md\tdepends\tsd-leaf-b.md\t依賴\n',
     ].join('') });
   });
   withDirectory(directory => {
     write(directory, 'docs/code-mereology.json', '{"tags":{"cyclic":"環","healthy":"獨立分支"}}');
-    write(directory, 'docs/bd-cycle.md', relationDocument({ parts: ['[A](../modules/sd-a.md): 組成'] }));
-    write(directory, 'docs/bd-healthy.md', relationDocument({ parts: ['[E](../modules/sd-e.md): 組成'], tags: ['healthy'] }));
-    write(directory, 'modules/sd-a.md', relationDocument({ parts: ['[B](sd-b.md): 組成', '[C](sd-c.md): 組成'], tags: ['cyclic'] }));
-    write(directory, 'modules/sd-b.md', relationDocument({ parts: ['[A](sd-a.md): 組成'] }));
-    for (const name of ['c', 'e']) write(directory, 'modules/sd-' + name + '.md', relationDocument());
-    const stderr = 'ERROR modules/sd-a.md:3: parts cycle: modules/sd-a.md -> modules/sd-b.md -> modules/sd-a.md\n';
+    write(directory, 'docs/bd-map-cycle.md', relationDocument({ parts: ['[A](../modules/sd-branch-a.md): 組成'] }));
+    write(directory, 'docs/bd-map-healthy.md', relationDocument({ parts: ['[E](../modules/sd-leaf-e.md): 組成'], tags: ['healthy'] }));
+    write(directory, 'modules/sd-branch-a.md', relationDocument({ parts: ['[B](sd-branch-b.md): 組成', '[C](sd-leaf-c.md): 組成'], tags: ['cyclic'] }));
+    write(directory, 'modules/sd-branch-b.md', relationDocument({ parts: ['[A](sd-branch-a.md): 組成'] }));
+    for (const name of ['c', 'e']) write(directory, 'modules/sd-leaf-' + name + '.md', relationDocument());
+    const stderr = 'ERROR modules/sd-branch-a.md:3: parts cycle: modules/sd-branch-a.md -> modules/sd-branch-b.md -> modules/sd-branch-a.md\n';
     for (const [name, stdout] of Object.entries({
-      c: '', e: 'modules/sd-e.md\ttag\thealthy\tinherited\n', a: 'modules/sd-a.md\ttag\tcyclic\n',
+      'leaf-c': '', 'leaf-e': 'modules/sd-leaf-e.md\ttag\thealthy\tinherited\n', 'branch-a': 'modules/sd-branch-a.md\ttag\tcyclic\n',
     })) {
       assert.deepEqual(relations(directory, ['-a', 'modules/sd-' + name + '.md', '-f', 'u']), { status: 1, stdout, stderr });
     }
@@ -531,47 +535,47 @@ test('list-relations 區分依賴環與組成環，依最短距離走訪且每�
 
 test('list-relations 拒絕無法解析的區塊、錯誤的依賴，以及正文中的設計文件連結', () => {
   withDirectory(directory => {
-    const parsed = relationDocument({ depends: ['[能力](sd-target.md): 提供能力'], body: '依 *能力* 處理。' });
-    write(directory, 'bd-topic.md', relationDocument({ parts: ['[來源](sd-source.md): 組成', '[目標](sd-target.md): 組成'] }));
-    write(directory, 'sd-target.md', relationDocument());
+    const parsed = relationDocument({ depends: ['[能力](sd-leaf-target.md): 提供能力'], body: '依 *能力* 處理。' });
+    write(directory, 'bd-map-topic.md', relationDocument({ parts: ['[來源](sd-leaf-source.md): 組成', '[目標](sd-leaf-target.md): 組成'] }));
+    write(directory, 'sd-leaf-target.md', relationDocument());
     const cases = [
       [parsed.replace('- `parts`:', '導言\n- `parts`:'), /header/],
       [parsed.replace('- `parts`:\n', ''), /header/],
       [parsed.replace('- `parts`:', '- `parts`:\n- `parts`:'), /header/],
       [parsed.replace('- `parts`:', '- `parts`: value'), /header/],
       [parsed.replace('- `tags`:', '- `tags`: `first`、`second`'), /tags/],
-      [parsed.replace('[能力](sd-target.md)', '[能力][ref]'), /relation item/],
+      [parsed.replace('[能力](sd-leaf-target.md)', '[能力][ref]'), /relation item/],
       [parsed.replace('提供能力', '附\t註'), /description/],
       [parsed.replace('提供能力', ''), /description/],
-      [parsed.replace('提供能力', '還有 [另一筆](sd-target.md)'), /relation item/],
-      [parsed.replace('sd-target.md', 'sd-missing.md'), /target does not exist/],
+      [parsed.replace('提供能力', '還有 [另一筆](sd-leaf-target.md)'), /relation item/],
+      [parsed.replace('sd-leaf-target.md', 'sd-leaf-missing.md'), /target does not exist/],
       [parsed.replace('): 提供能力', ') (planned): 提供能力'), /planned target already exists/],
-      [parsed.replace('sd-target.md', 'sd-target.md#section'), /relation path/],
-      [parsed.replace('sd-target.md', 'SD-target.md'), /case/],
-      [parsed.replace('sd-target.md', 'bd-topic.md'), /same kind/],
-      [parsed.replace('sd-target.md', 'sd-target-plan.md'), /design document/],
-      [parsed.replace('sd-target.md', '../sd-outside.md'), /outside/],
-      [parsed.replace('sd-target.md', '/sd-target.md'), /relation path/],
+      [parsed.replace('sd-leaf-target.md', 'sd-leaf-target.md#section'), /relation path/],
+      [parsed.replace('sd-leaf-target.md', 'SD-leaf-target.md'), /case/],
+      [parsed.replace('sd-leaf-target.md', 'bd-map-topic.md'), /same kind/],
+      [parsed.replace('sd-leaf-target.md', 'sd-leaf-target-plan.md'), /design document/],
+      [parsed.replace('sd-leaf-target.md', '../sd-leaf-outside.md'), /outside/],
+      [parsed.replace('sd-leaf-target.md', '/sd-leaf-target.md'), /relation path/],
       [parsed.replace('依 *能力* 處理。', '*不存在*'), /unknown label/],
       [parsed.replace('依 *能力* 處理。', '***能力***'), /emphasis/],
       [parsed.replace('依 *能力* 處理。', '_能力_'), /emphasis/],
-      [parsed.replace('依 *能力* 處理。', '[能力](sd-target.md#heading)'), /design document link/],
+      [parsed.replace('依 *能力* 處理。', '[能力](sd-leaf-target.md#heading)'), /design document link/],
       [parsed.replace('- `tags`:', '- `tags`: `missing`'), /unknown tag/],
-      [parsed.replace('    - [能力](sd-target.md): 提供能力', '    - [能力](sd-target.md): 提供能力\n    - [能力](sd-target.md): 重複'), /duplicate label/],
-      [parsed.replace('    - [能力](sd-target.md): 提供能力', '    - [能力](sd-target.md): 提供能力\n    - [別名](./sd-target.md): 重複'), /duplicate relation/],
-      [Buffer.from([0xff, 0xfe]), /sd-source\.md:/],
+      [parsed.replace('    - [能力](sd-leaf-target.md): 提供能力', '    - [能力](sd-leaf-target.md): 提供能力\n    - [能力](sd-leaf-target.md): 重複'), /duplicate label/],
+      [parsed.replace('    - [能力](sd-leaf-target.md): 提供能力', '    - [能力](sd-leaf-target.md): 提供能力\n    - [別名](./sd-leaf-target.md): 重複'), /duplicate relation/],
+      [Buffer.from([0xff, 0xfe]), /sd-leaf-source\.md:/],
     ];
     for (const [document, diagnostic] of cases) {
-      write(directory, 'sd-source.md', document);
+      write(directory, 'sd-leaf-source.md', document);
       const result = relations(directory);
       assert.equal(result.status, 1, String(document));
       assert.match(result.stderr, diagnostic);
     }
-    write(directory, 'sd-source.md', parsed.replace('# 文件', '---\ntitle: test\n---\n# 文件')
-      .replace('依 *能力* 處理。', '依 *能力* 處理。`*示例*` **重點** [程式](code.mjs) [本節](#說明) [本文件](sd-source.md#說明)\n\n~~~markdown\n[忽略](sd-target.md) *任意*\n~~~'));
+    write(directory, 'sd-leaf-source.md', parsed.replace('# 文件', '---\ntitle: test\n---\n# 文件')
+      .replace('依 *能力* 處理。', '依 *能力* 處理。`*示例*` **重點** [程式](code.mjs) [本節](#說明) [本文件](sd-leaf-source.md#說明)\n\n~~~markdown\n[忽略](sd-leaf-target.md) *任意*\n~~~'));
     assert.equal(relations(directory).status, 0);
-    write(directory, 'sd-source.md', '# 無區塊\n');
-    const result = relations(directory, ['-a', 'sd-source.md']);
+    write(directory, 'sd-leaf-source.md', '# 無區塊\n');
+    const result = relations(directory, ['-a', 'sd-leaf-source.md']);
     assert.equal(result.status, 1);
     assert.equal(result.stdout, '');
   });
@@ -579,61 +583,61 @@ test('list-relations 拒絕無法解析的區塊、錯誤的依賴，以及正�
 
 test('list-relations 依實際 Markdown 語法檢查正文連結與斜體', () => {
   withDirectory(directory => {
-    write(directory, 'bd-topic.md', relationDocument({
-      parts: ['[來源](sd-source.md): 組成', '[目標](sd-target.md): 組成'],
+    write(directory, 'bd-map-topic.md', relationDocument({
+      parts: ['[來源](sd-leaf-source.md): 組成', '[目標](sd-leaf-target.md): 組成'],
     }));
-    write(directory, 'sd-target.md', relationDocument());
+    write(directory, 'sd-leaf-target.md', relationDocument());
     const invalid = [
-      ['[目標](sd-target.md#section(a))', 'design document link'],
-      ['[目標](sd-target.md#section\\(a\\))', 'design document link'],
-      ['[目標 [API]](sd-target.md)', 'design document link'],
-      ['[目標](\nsd-target.md\n)', 'design document link'],
-      ['[目標\n文件](sd-target.md)', 'design document link'],
-      ['> [目標](\n> sd-target.md)', 'design document link'],
-      ['> [目標](\nsd-target.md)', 'design document link'],
-      ['- [目標](\nsd-target.md)', 'design document link'],
-      ['- > [目標](\n  > sd-target.md)', 'design document link'],
-      ['> - [目標](\n>   sd-target.md)', 'design document link'],
-      ['[目標](sd-target.md "含反引號 `") 之後 `字面', 'design document link'],
-      ['[目標](sd-target&#46;md)', 'design document link'],
-      ['[目標](sd-target&#x2e;md)', 'design document link'],
-      ['[目標](sd-target&period;md)', 'design document link'],
-      ['[目標](<sd-target.md> "title")', 'design document link'],
-      ['[目標](dir(a(b))/sd-target.md)', 'design document link'],
+      ['[目標](sd-leaf-target.md#section(a))', 'design document link'],
+      ['[目標](sd-leaf-target.md#section\\(a\\))', 'design document link'],
+      ['[目標 [API]](sd-leaf-target.md)', 'design document link'],
+      ['[目標](\nsd-leaf-target.md\n)', 'design document link'],
+      ['[目標\n文件](sd-leaf-target.md)', 'design document link'],
+      ['> [目標](\n> sd-leaf-target.md)', 'design document link'],
+      ['> [目標](\nsd-leaf-target.md)', 'design document link'],
+      ['- [目標](\nsd-leaf-target.md)', 'design document link'],
+      ['- > [目標](\n  > sd-leaf-target.md)', 'design document link'],
+      ['> - [目標](\n>   sd-leaf-target.md)', 'design document link'],
+      ['[目標](sd-leaf-target.md "含反引號 `") 之後 `字面', 'design document link'],
+      ['[目標](sd-leaf-target&#46;md)', 'design document link'],
+      ['[目標](sd-leaf-target&#x2e;md)', 'design document link'],
+      ['[目標](sd-leaf-target&period;md)', 'design document link'],
+      ['[目標](<sd-leaf-target.md> "title")', 'design document link'],
+      ['[目標](dir(a(b))/sd-leaf-target.md)', 'design document link'],
       ['*unknown\nlabel*', 'unknown label'],
       ['_unknown_label_', 'unsupported emphasis'],
       ['**有粗體的 *目標* 在這裡**', 'unsupported emphasis'],
     ];
     for (const [body, diagnostic] of invalid) {
-      const document = relationDocument({ depends: ['[目標](sd-target.md): 提供能力'], body });
-      write(directory, 'sd-source.md', document);
+      const document = relationDocument({ depends: ['[目標](sd-leaf-target.md): 提供能力'], body });
+      write(directory, 'sd-leaf-source.md', document);
       const result = relations(directory);
       assert.equal(result.status, 1, body);
-      assert.match(result.stderr, new RegExp('^ERROR sd-source\\.md:10: ' + diagnostic), body);
+      assert.match(result.stderr, new RegExp('^ERROR sd-leaf-source\\.md:10: ' + diagnostic), body);
     }
 
     const body = [
       '依 *目標* 處理。**重點**。__其他重點__。a_b_c。',
       '[程式 [API]](code(a).mjs#has_underscores)',
-      '`[目標](sd-target.md#section(a))` 及 \\[目標](sd-target.md)。',
-      '![圖片](sd-target.md) 與 [外部](https://example.org/sd-target.md#section(a))。',
-      '[同檔](sd-source.md&#35;說明) 與 [程式](sd-target\\&#46;md)。',
+      '`[目標](sd-leaf-target.md#section(a))` 及 \\[目標](sd-leaf-target.md)。',
+      '![圖片](sd-leaf-target.md) 與 [外部](https://example.org/sd-leaf-target.md#section(a))。',
+      '[同檔](sd-leaf-source.md&#35;說明) 與 [程式](sd-leaf-target\\&#46;md)。',
       '*[source*](code.mjs) 與 [*目標*](code.mjs)。',
-      '<!-- [目標](sd-target.md)', '*未宣告* -->', '',
-      '文字中的 <!-- [目標](sd-target.md) -->。',
-      '外部 <https://example.org/[目標](sd-target.md)>。',
-      '- > ~~~markdown', '  > [目標](sd-target.md)', '  > ~~~',
-      '[跨行假連結](', '', 'sd-target.md)',
+      '<!-- [目標](sd-leaf-target.md)', '*未宣告* -->', '',
+      '文字中的 <!-- [目標](sd-leaf-target.md) -->。',
+      '外部 <https://example.org/[目標](sd-leaf-target.md)>。',
+      '- > ~~~markdown', '  > [目標](sd-leaf-target.md)', '  > ~~~',
+      '[跨行假連結](', '', 'sd-leaf-target.md)',
       '--', '*未閉合斜體', '', '下一段的星號*',
       '', '*小標題', '---', '普通文字*',
       '', '*分隔線之前', '***', '分隔線之後*',
-      '', '---', '    [縮排程式碼](sd-target.md)',
-      '', '[目標](<sd-target.md>"title")',
-      '', '[外層 [內層](code.mjs)](sd-target.md)',
+      '', '---', '    [縮排程式碼](sd-leaf-target.md)',
+      '', '[目標](<sd-leaf-target.md>"title")',
+      '', '[外層 [內層](code.mjs)](sd-leaf-target.md)',
       '', '*標題內的星號', '===', '標題後的星號*',
       '', 'a**b*c',
     ].join('\n');
-    write(directory, 'sd-source.md', relationDocument({ depends: ['[目標](sd-target.md): 提供能力'], body }));
+    write(directory, 'sd-leaf-source.md', relationDocument({ depends: ['[目標](sd-leaf-target.md): 提供能力'], body }));
     const result = relations(directory);
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stderr, '');
@@ -647,16 +651,16 @@ test('list-relations 依實際 Markdown 語法檢查正文連結與斜體', () =
  */
 function assertBodyCases(cases) {
   withDirectory(directory => {
-    write(directory, 'bd-topic.md', relationDocument({
-      parts: ['[來源](sd-source.md): 組成', '[目標](sd-target.md): 組成'],
+    write(directory, 'bd-map-topic.md', relationDocument({
+      parts: ['[來源](sd-leaf-source.md): 組成', '[目標](sd-leaf-target.md): 組成'],
     }));
-    write(directory, 'sd-target.md', relationDocument());
+    write(directory, 'sd-leaf-target.md', relationDocument());
     for (const [body, line, diagnostic] of cases) {
-      write(directory, 'sd-source.md', relationDocument({ depends: ['[目標](sd-target.md): 提供能力'], body }));
+      write(directory, 'sd-leaf-source.md', relationDocument({ depends: ['[目標](sd-leaf-target.md): 提供能力'], body }));
       const { status, stderr } = relations(directory);
       assert.equal(status, Number(line !== undefined), body + '\n' + stderr);
       if (line === undefined) assert.equal(stderr, '', body);
-      else assert.match(stderr, new RegExp('^ERROR sd-source\\.md:' + line + ': ' + diagnostic + '[^\\n]*\\n$'), body);
+      else assert.match(stderr, new RegExp('^ERROR sd-leaf-source\\.md:' + line + ': ' + diagnostic + '[^\\n]*\\n$'), body);
     }
   });
 }
@@ -673,59 +677,59 @@ test('list-relations 逐格檢查表格', () => {
     ['> | a |\n> |---|\n> | */5 |\n> | 0/* |'],
     ['> | a |\n> |---|\n*文字\n> 引文*'],
     ['| a |\n|---|\n| *目標* |'],
-    ['| a |\n|---|\n| x | [目標](sd-target.md) |'],
-    ['| a |\n|---|\nx\\\\|[目標](sd-target.md)', 12, link],
-    ['| a |\n|---|\n| `[目標](sd-target.md) \\| ` |'],
+    ['| a |\n|---|\n| x | [目標](sd-leaf-target.md) |'],
+    ['| a |\n|---|\nx\\\\|[目標](sd-leaf-target.md)', 12, link],
+    ['| a |\n|---|\n| `[目標](sd-leaf-target.md) \\| ` |'],
     ['| a |\n|---|\n| *x |\n\n文字*'],
     ['| a |\n|---|\n| *x |\n# 標題*'],
     ['| a |\n|---|\n| *x* |', 12, label],
     ['| *x* |\n|---|\n| a |', 10, label],
-    ['| a |\n|---|\n| [目標](sd-target.md) |', 12, link],
-    ['| a |\n|---|\n| 5` |\n| [目標](sd-target.md) |\n| 6` |', 13, link],
+    ['| a |\n|---|\n| [目標](sd-leaf-target.md) |', 12, link],
+    ['| a |\n|---|\n| 5` |\n| [目標](sd-leaf-target.md) |\n| 6` |', 13, link],
     ['文字 *x*\n| a |\n|---|\n| b |', 10, label],
-    ['| a |\n|---|\n| b |\n\n[目標](sd-target.md)', 14, link],
+    ['| a |\n|---|\n| b |\n\n[目標](sd-leaf-target.md)', 14, link],
     ['| a | b |\n|---|\n| *x | y* |', 12, label],
-    ['| a |\n|---|\nx\\|[目標](sd-target.md)', 12, link],
-    ['|\n|---|\nx | [目標](sd-target.md)', 12, link],
-    ['| a |\n    |---|\nx | [目標](sd-target.md)', 12, link],
-    ['| a |\n|\u00a0---|\nx | [目標](sd-target.md)', 12, link],
-    ['a\n    :---\nx | [目標](sd-target.md)', 12, link],
-    ['z\n    a\n|---|\nx | [目標](sd-target.md)'],
-    ['z\n   a\n   |---|\nx | [目標](sd-target.md)'],
-    ['| a |\n|---|\n\u00a0\nx | [目標](sd-target.md)'],
-    ['> | a |\n|---|\n> x | [目標](sd-target.md)', 12, link],
-    ['> | a |\n> |---|\nx | [目標](sd-target.md)', 12, link],
-    ['- | a |\n  |---|\n- x | [目標](sd-target.md)', 12, link],
-    ['| a |\n|---|\n- x | [目標](sd-target.md)', 12, link],
-    ['| a |\n|---|\n# x | [目標](sd-target.md)', 12, link],
+    ['| a |\n|---|\nx\\|[目標](sd-leaf-target.md)', 12, link],
+    ['|\n|---|\nx | [目標](sd-leaf-target.md)', 12, link],
+    ['| a |\n    |---|\nx | [目標](sd-leaf-target.md)', 12, link],
+    ['| a |\n|\u00a0---|\nx | [目標](sd-leaf-target.md)', 12, link],
+    ['a\n    :---\nx | [目標](sd-leaf-target.md)', 12, link],
+    ['z\n    a\n|---|\nx | [目標](sd-leaf-target.md)'],
+    ['z\n   a\n   |---|\nx | [目標](sd-leaf-target.md)'],
+    ['| a |\n|---|\n\u00a0\nx | [目標](sd-leaf-target.md)'],
+    ['> | a |\n|---|\n> x | [目標](sd-leaf-target.md)', 12, link],
+    ['> | a |\n> |---|\nx | [目標](sd-leaf-target.md)', 12, link],
+    ['- | a |\n  |---|\n- x | [目標](sd-leaf-target.md)', 12, link],
+    ['| a |\n|---|\n- x | [目標](sd-leaf-target.md)', 12, link],
+    ['| a |\n|---|\n# x | [目標](sd-leaf-target.md)', 12, link],
     ['| a |\n|---|\n| b |\n    | *x* |'],
-    ['| a |\n|---|\n    x\nb | c\n--- | ---\nx | [目標](sd-target.md)', 15, link],
-    ['> x\n| a |\n> |---|\n> x | [目標](sd-target.md)'],
+    ['| a |\n|---|\n    x\nb | c\n--- | ---\nx | [目標](sd-leaf-target.md)', 15, link],
+    ['> x\n| a |\n> |---|\n> x | [目標](sd-leaf-target.md)'],
   ]);
 });
 
 test('list-relations 依實際欄位處理 tab 與空列表項', () => {
   const link = 'design document link';
   assertBodyCases([
-    ['-\t [目標](sd-target.md)', 10, link],
-    ['-\ta\n\n\t[目標](sd-target.md)', 12, link],
-    ['-\ta\n\t-\tb\n\n\t\t[目標](sd-target.md)', 13, link],
-    ['> \t[目標](sd-target.md)', 10, link],
-    ['>\t-\ta\n>\n>\t\t[目標](sd-target.md)', 12, link],
-    ['-\t\u00a0>     [目標](sd-target.md)', 10, link],
-    ['- a\n\n  [目標](sd-target.md)', 12, link],
-    ['-\t  [目標](sd-target.md)'],
-    ['>\t  [目標](sd-target.md)'],
-    ['1.\t\n\n\t[目標](sd-target.md)'],
-    ['> -\n>\n>       [目標](sd-target.md)'],
-    ['- a\n\n  > -\n\n    [目標](sd-target.md)', 14, link],
-    ['-\n  [目標](sd-target.md)', 11, link],
-    ['1.\n   [目標](sd-target.md)', 11, link],
-    ['-   \n      [目標](sd-target.md)'],
-    ['-\n  \u00a0\n\t[目標](sd-target.md)', 12, link],
-    ['- \u00a0\n\n\t[目標](sd-target.md)', 12, link],
-    ['1. a\n\n   [目標](sd-target.md)', 12, link],
-    ['-\n  a\n\n  [目標](sd-target.md)', 13, link],
+    ['-\t [目標](sd-leaf-target.md)', 10, link],
+    ['-\ta\n\n\t[目標](sd-leaf-target.md)', 12, link],
+    ['-\ta\n\t-\tb\n\n\t\t[目標](sd-leaf-target.md)', 13, link],
+    ['> \t[目標](sd-leaf-target.md)', 10, link],
+    ['>\t-\ta\n>\n>\t\t[目標](sd-leaf-target.md)', 12, link],
+    ['-\t\u00a0>     [目標](sd-leaf-target.md)', 10, link],
+    ['- a\n\n  [目標](sd-leaf-target.md)', 12, link],
+    ['-\t  [目標](sd-leaf-target.md)'],
+    ['>\t  [目標](sd-leaf-target.md)'],
+    ['1.\t\n\n\t[目標](sd-leaf-target.md)'],
+    ['> -\n>\n>       [目標](sd-leaf-target.md)'],
+    ['- a\n\n  > -\n\n    [目標](sd-leaf-target.md)', 14, link],
+    ['-\n  [目標](sd-leaf-target.md)', 11, link],
+    ['1.\n   [目標](sd-leaf-target.md)', 11, link],
+    ['-   \n      [目標](sd-leaf-target.md)'],
+    ['-\n  \u00a0\n\t[目標](sd-leaf-target.md)', 12, link],
+    ['- \u00a0\n\n\t[目標](sd-leaf-target.md)', 12, link],
+    ['1. a\n\n   [目標](sd-leaf-target.md)', 12, link],
+    ['-\n  a\n\n  [目標](sd-leaf-target.md)', 13, link],
   ]);
 });
 
@@ -733,20 +737,20 @@ test('list-relations 只讓可中斷段落的列表標記切開段落', () => {
   const link = 'design document link';
   const label = 'unknown label';
   assertBodyCases([
-    ['[a\n2. b](sd-target.md)', 10, link],
-    ['[a\n0) b](sd-target.md)', 10, link],
+    ['[a\n2. b](sd-leaf-target.md)', 10, link],
+    ['[a\n0) b](sd-leaf-target.md)', 10, link],
     ['*a\n2. b*', 10, label],
-    ['> [a\n> 2. b](sd-target.md)', 10, link],
-    ['- [a\n  2. b](sd-target.md)', 10, link],
+    ['> [a\n> 2. b](sd-leaf-target.md)', 10, link],
+    ['- [a\n  2. b](sd-leaf-target.md)', 10, link],
     ['*a\n+\nb*', 10, label],
-    ['x\t\n*\t\n\t\t[目標](sd-target.md)', 12, link],
-    ['x\n2. a\n\n    [目標](sd-target.md)'],
-    ['x\n\n2. [目標](sd-target.md)', 12, link],
-    ['[a\n1. b](sd-target.md)'],
-    ['[a\n- b](sd-target.md)'],
-    ['1. [a\n2. b](sd-target.md)'],
+    ['x\t\n*\t\n\t\t[目標](sd-leaf-target.md)', 12, link],
+    ['x\n2. a\n\n    [目標](sd-leaf-target.md)'],
+    ['x\n\n2. [目標](sd-leaf-target.md)', 12, link],
+    ['[a\n1. b](sd-leaf-target.md)'],
+    ['[a\n- b](sd-leaf-target.md)'],
+    ['1. [a\n2. b](sd-leaf-target.md)'],
     ['- *a\n-\n- b*'],
-    ['> [a\n2. b](sd-target.md)'],
+    ['> [a\n2. b](sd-leaf-target.md)'],
     ['# *a\n2. b*'],
     ['*a\n-\nb*'],
   ]);
@@ -773,29 +777,29 @@ test('list-relations 依 GFM 的標點定義判斷強調符號的兩側', () => 
 test('list-relations 略過行內 HTML 標籤的屬性', () => {
   const link = 'design document link';
   assertBodyCases([
-    ['x <span title="[a [b]](sd-target.md)">y</span>'],
+    ['x <span title="[a [b]](sd-leaf-target.md)">y</span>'],
     ["x <span title='*a*'>y</span>"],
     ['x <a id="*x*"></a>'],
     ['x <br title="跨行\n*a*" />'],
-    ['x <b z=a\u00a0! title="[目標](sd-target.md)">'],
+    ['x <b z=a\u00a0! title="[目標](sd-leaf-target.md)">'],
     ['x <kbd>*目標*</kbd>'],
-    ['x <b>[目標](sd-target.md)</b>', 10, link],
-    ['x < b [目標](sd-target.md) >', 10, link],
-    ['x <b\u00a0title="[目標](sd-target.md)">', 10, link],
+    ['x <b>[目標](sd-leaf-target.md)</b>', 10, link],
+    ['x < b [目標](sd-leaf-target.md) >', 10, link],
+    ['x <b\u00a0title="[目標](sd-leaf-target.md)">', 10, link],
   ]);
   withDirectory(directory => {
-    write(directory, 'sd-target.md', relationDocument());
+    write(directory, 'sd-leaf-target.md', relationDocument());
     const description = '<span title="[a [b]](notes.md)">';
-    write(directory, 'bd-topic.md', relationDocument({ parts: ['[目標](sd-target.md): ' + description] }));
+    write(directory, 'bd-map-topic.md', relationDocument({ parts: ['[目標](sd-leaf-target.md): ' + description] }));
     assert.deepEqual(relations(directory), {
-      status: 0, stderr: '', stdout: 'bd-topic.md\tparts\tsd-target.md\t' + description + '\n',
+      status: 0, stderr: '', stdout: 'bd-map-topic.md\tparts\tsd-leaf-target.md\t' + description + '\n',
     });
   });
 });
 
 test('list-relations 只將標頭說明中的實際連結算成第二個連結', () => {
   withDirectory(directory => {
-    write(directory, 'sd-target.md', relationDocument());
+    write(directory, 'sd-leaf-target.md', relationDocument());
     const cases = [
       ['詳見 [文件 [API]](notes.md)', true],
       ['詳見 [文件](notes.md#section(a))', true],
@@ -804,10 +808,10 @@ test('list-relations 只將標頭說明中的實際連結算成第二個連結',
       ['文字 <!-- [文件](notes.md) -->', false],
     ];
     for (const [description, invalid] of cases) {
-      write(directory, 'bd-topic.md', relationDocument({ parts: ['[目標](sd-target.md): ' + description] }));
+      write(directory, 'bd-map-topic.md', relationDocument({ parts: ['[目標](sd-leaf-target.md): ' + description] }));
       const result = relations(directory);
       assert.equal(result.status, Number(invalid), description);
-      if (invalid) assert.match(result.stderr, /^ERROR bd-topic\.md:4: .*second link/);
+      if (invalid) assert.match(result.stderr, /^ERROR bd-map-topic\.md:4: .*second link/);
       else assert.equal(result.stderr, '');
     }
   });
@@ -815,40 +819,96 @@ test('list-relations 只將標頭說明中的實際連結算成第二個連結',
 
 test('list-relations 拒絕沒有入邊的 partial leaf', () => {
   withDirectory(directory => {
-    write(directory, 'sd-orphan.md', relationDocument({ partial: true }));
+    write(directory, 'sd-leaf-orphan.md', relationDocument({ partial: true }));
     const result = relations(directory);
     assert.equal(result.status, 1);
     assert.equal(result.stdout, '');
-    assert.equal(result.stderr, 'ERROR sd-orphan.md: partial leaf has no incoming relation\n');
+    assert.equal(result.stderr, 'ERROR sd-leaf-orphan.md: partial leaf has no incoming relation\n');
   });
 });
 
-test('list-relations 在 leaf 升格時查到重新接線，並拒絕遺留在 overview 的依賴', () => {
+test('list-relations 在 leaf 升格時查到重新接線，並拒絕遺留在 branch 的依賴', () => {
   withDirectory(directory => {
-    write(directory, 'bd-topic.md', relationDocument({ parts: [
-      '[UI](sd-ui.md): 組成', '[Processor](sd-processor.md): 組成', '[Format](sd-format.md): 組成',
+    write(directory, 'bd-map-topic.md', relationDocument({ parts: [
+      '[UI](sd-leaf-ui.md): 組成', '[Processor](sd-branch-processor.md): 組成', '[Format](sd-leaf-format.md): 組成',
     ] }));
-    const parts = ['[Convert](sd-convert.md): 組成'];
-    const depends = ['[Format](sd-format.md): 提供格式'];
-    write(directory, 'sd-processor.md', relationDocument({ parts }));
-    write(directory, 'sd-ui.md', relationDocument({ depends: ['[Convert](sd-convert.md): 提供轉換'] }));
-    write(directory, 'sd-convert.md', relationDocument({ depends }));
-    write(directory, 'sd-format.md', relationDocument());
-    assert.deepEqual(relations(directory, ['-a', 'sd-convert.md', '-f', 'du']), {
-      status: 0, stderr: '', stdout: 'sd-convert.md\tdepends\tsd-format.md\t提供格式\nsd-ui.md\tdepends\tsd-convert.md\t提供轉換\n',
+    const parts = ['[Convert](sd-leaf-convert.md): 組成'];
+    const depends = ['[Format](sd-leaf-format.md): 提供格式'];
+    write(directory, 'sd-branch-processor.md', relationDocument({ parts }));
+    write(directory, 'sd-leaf-ui.md', relationDocument({ depends: ['[Convert](sd-leaf-convert.md): 提供轉換'] }));
+    write(directory, 'sd-leaf-convert.md', relationDocument({ depends }));
+    write(directory, 'sd-leaf-format.md', relationDocument());
+    assert.deepEqual(relations(directory, ['-a', 'sd-leaf-convert.md', '-f', 'du']), {
+      status: 0, stderr: '', stdout: 'sd-leaf-convert.md\tdepends\tsd-leaf-format.md\t提供格式\nsd-leaf-ui.md\tdepends\tsd-leaf-convert.md\t提供轉換\n',
     });
-    write(directory, 'sd-processor.md', relationDocument({ parts, depends }));
-    assert.match(relations(directory).stderr, /sd-processor\.md:.*overview/);
-    write(directory, 'sd-processor.md', relationDocument({ parts }));
-    write(directory, 'sd-ui.md', relationDocument({ depends: ['[Processor](sd-processor.md): 提供轉換'] }));
-    assert.match(relations(directory).stderr, /sd-ui\.md:.*overview/);
+    write(directory, 'sd-branch-processor.md', relationDocument({ parts, depends }));
+    assert.match(relations(directory).stderr, /sd-branch-processor\.md:.*branch/);
+    write(directory, 'sd-branch-processor.md', relationDocument({ parts }));
+    write(directory, 'sd-leaf-ui.md', relationDocument({ depends: ['[Processor](sd-branch-processor.md): 提供轉換'] }));
+    assert.match(relations(directory).stderr, /sd-leaf-ui\.md:.*branch/);
+  });
+});
+
+test('list-relations 要求檔名寫出角色，並照常輸出關係', () => {
+  withDirectory(directory => {
+    write(directory, 'docs/bd-topic.md', relationDocument({ parts: ['[模組](../sd-module.md): 組成'] }));
+    write(directory, 'sd-module.md', relationDocument());
+    const noRole = 'file name states no role: expected bd-atlas-, bd-map-, sd-branch-, or sd-leaf-\n';
+    assert.deepEqual(relations(directory), {
+      status: 1,
+      stdout: 'docs/bd-topic.md\tparts\tsd-module.md\t組成\n',
+      stderr: 'ERROR docs/bd-topic.md: ' + noRole + 'ERROR sd-module.md: ' + noRole,
+    });
+  });
+});
+
+test('list-relations 拒絕與組成或 partial 標記不符的角色', () => {
+  withDirectory(directory => {
+    const valid = {
+      'docs/bd-atlas-system.md': { parts: ['[後端](bd-map-backend.md): 一組'] },
+      'docs/bd-map-backend.md': { parts: ['[服務](../sd-branch-service.md): 組成'] },
+      'sd-branch-service.md': { parts: ['[讀取](sd-leaf-reader.md): 組成'] },
+      'sd-leaf-reader.md': {},
+    };
+    /** 寫出全部文件，其中一份以指定欄位取代。 */
+    function writeWith(changed, fields) {
+      for (const [file, original] of Object.entries(valid)) {
+        write(directory, file, relationDocument(file === changed ? fields : original));
+      }
+    }
+    writeWith();
+    assert.equal(relations(directory).status, 0);
+    const cases = [
+      ['docs/bd-atlas-system.md', { parts: ['[後端](bd-map-backend.md): 一組', '[讀取](../sd-leaf-reader.md): 越過子層'] },
+        /^ERROR docs\/bd-atlas-system\.md:5: an atlas links to assembly documents only$/m],
+      ['docs/bd-atlas-system.md', {}, /^ERROR docs\/bd-atlas-system\.md:3: an atlas must have parts$/m],
+      ['docs/bd-map-backend.md', { parts: ['[服務](../sd-branch-service.md): 組成', '[其他](bd-map-other.md) (planned): 規劃中'] },
+        /^ERROR docs\/bd-map-backend\.md:5: a map links to module documents only$/m],
+      ['sd-branch-service.md', { parts: ['[讀取](sd-leaf-reader.md): 組成', '[主題](docs/bd-map-future.md) (planned): 規劃中'] },
+        /^ERROR sd-branch-service\.md:5: a branch links to module documents only$/m],
+      ['sd-branch-service.md', {}, /^ERROR sd-branch-service\.md:3: a branch must have parts$/m],
+      ['sd-branch-service.md', { partial: true, parts: ['[讀取](sd-leaf-reader.md): 組成'] },
+        /^ERROR sd-branch-service\.md: only a leaf can carry the partial marker$/m],
+      ['sd-leaf-reader.md', { parts: ['[子模組](sd-leaf-child.md) (planned): 規劃中'] },
+        /^ERROR sd-leaf-reader\.md:4: a leaf cannot have parts$/m],
+      ['docs/bd-map-backend.md', { parts: ['[服務](../sd-branch-service.md): 組成', '[未定](../sd-future.md) (planned): 規劃中'] },
+        /^ERROR docs\/bd-map-backend\.md:5: planned target file name states no role$/m],
+      ['sd-leaf-reader.md', { depends: ['[未定](sd-future.md) (planned): 規劃中'] },
+        /^ERROR sd-leaf-reader\.md:5: planned target file name states no role$/m],
+    ];
+    for (const [file, fields, diagnostic] of cases) {
+      writeWith(file, fields);
+      const result = relations(directory);
+      assert.equal(result.status, 1, file);
+      assert.match(result.stderr, diagnostic);
+    }
   });
 });
 
 test('list-relations 略過巢狀程式碼並保留列表、引用和後續正文的診斷', () => {
   withDirectory(directory => {
-    const file = 'bd-topic.md';
-    const sample = '[範例](sd-example.md) *示例*';
+    const file = 'bd-map-topic.md';
+    const sample = '[範例](sd-leaf-example.md) *示例*';
     const body = [
       '- 父層', '', '    - 範例', '', '        ~~~text', '        ' + sample, '        ~~~', '',
       '    - 一般列表項目', '',
@@ -859,7 +919,7 @@ test('list-relations 略過巢狀程式碼並保留列表、引用和後續正�
     write(directory, file, relationDocument({ body: body.join('\n') }));
     assert.deepEqual(relations(directory), { status: 0, stdout: '', stderr: '' });
 
-    const bad = '[禁止](sd-example.md)';
+    const bad = '[禁止](sd-leaf-example.md)';
     body[8] = '    - ' + bad;
     body[17] = bad;
     const withLinks = relationDocument({ body: body.join('\n') });
