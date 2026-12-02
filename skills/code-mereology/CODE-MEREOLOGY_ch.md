@@ -38,14 +38,16 @@
 
 ```mermaid
 flowchart TD
-    Design["Phase 1<br/>模組化設計<br/>文件與模組邊界"]
-    Spec["Phase 2<br/>SBE 落成失敗測試<br/>範例變成紅燈測試"]
-    Build["Phase 3<br/>實作<br/>一次讓一個測試轉綠"]
-    Measure["Phase 4<br/>效能驗證<br/>選用，之後隨時可做"]
     Plan["延後變更計畫<br/>階段之外的暫存意圖"]
+    Design["Phase 1<br/>模組化設計<br/>文件與模組邊界"]
+    subgraph PerLeaf["每個 leaf 模組各跑一輪"]
+        Spec["Phase 2<br/>SBE 落成失敗測試<br/>範例變成紅燈測試"]
+        Build["Phase 3<br/>實作<br/>一次讓一個測試轉綠"]
+    end
+    Measure["Phase 4<br/>效能驗證<br/>選用，之後隨時可做"]
 
     Plan -.->|"使用者選擇執行"| Design
-    Design -->|"使用者確認每一份文件"| Spec
+    Design -->|"使用者確認每一份文件"| PerLeaf
     Spec -->|"使用者確認失敗測試"| Build
     Build -.->|"值得量測時"| Measure
 

@@ -38,14 +38,16 @@
 
 ```mermaid
 flowchart TD
-    Design["Phase 1 — modular design<br/>documents and module boundaries"]
-    Spec["Phase 2 — SBE as failing tests<br/>examples become red tests"]
-    Build["Phase 3 — implementation<br/>turn them green, one at a time"]
-    Measure["Phase 4 — performance<br/>optional, any time later"]
     Plan["Deferred change plan<br/>temporary intent outside the phases"]
+    Design["Phase 1 — modular design<br/>documents and module boundaries"]
+    subgraph PerLeaf["Once per leaf module"]
+        Spec["Phase 2 — SBE as failing tests<br/>examples become red tests"]
+        Build["Phase 3 — implementation<br/>turn them green, one at a time"]
+    end
+    Measure["Phase 4 — performance<br/>optional, any time later"]
 
     Plan -.->|"user chooses to execute"| Design
-    Design -->|"user confirms each document"| Spec
+    Design -->|"user confirms each document"| PerLeaf
     Spec -->|"user confirms the failing tests"| Build
     Build -.->|"if it is worth measuring"| Measure
 
