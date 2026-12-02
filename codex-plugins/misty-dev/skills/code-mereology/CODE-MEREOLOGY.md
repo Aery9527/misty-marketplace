@@ -156,7 +156,7 @@ flowchart TD
 | `sd-leaf-<feature>.md` | Beside the code it describes | One module: its responsibility, boundary, and caveats |
 | `sd-bough-<feature>-plan.md`<br/>`sd-leaf-<feature>-plan.md` | Beside the design document that has the same name without `-plan` | Temporary work intended for later, one or more `---`-separated entries per file; outside the document graph, each entry deleted after its delivery |
 | `sd-bough-<feature>-perf.md`<br/>`sd-leaf-<feature>-perf.md` | Beside the code it measures, next to the design document that has the same name without `-perf` | The three most recent performance measurements, each pinned to a commit |
-| `docs/code-mereology.json` | Repository root | One tag table and directory exclusions for the document scan |
+| `docs/code-mereology.json` | `docs/` at the repository root | Repository-wide code-mereology settings. The current keys are `tags` (the tag table) and `exclude` (directories skipped by the document scan). See [Content Rules](SKILL.md#content-rules). |
 
 - The second part of a `bd-` or `sd-` file name is the document's role, so a file listing shows what each document holds. The role follows from what the document is made of, and [list-relations.mjs](scripts/list-relations.mjs) rejects a name that disagrees.
 - A monorepo nests the same model:

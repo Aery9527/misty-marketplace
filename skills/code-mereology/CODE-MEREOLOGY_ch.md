@@ -156,7 +156,7 @@ flowchart TD
 | `sd-leaf-<功能>.md` | 與它所描述的程式碼放在一起 | 單一模組：它的職責、邊界與注意事項 |
 | `sd-bough-<功能>-plan.md`<br/>`sd-leaf-<功能>-plan.md` | 與去掉 `-plan` 後同名的設計文件放在一起 | 預計日後執行的暫存工作，每份檔案可有多筆以 `---` 分隔的條目；不在文件圖中，各筆條目交付後個別刪除 |
 | `sd-bough-<功能>-perf.md`<br/>`sd-leaf-<功能>-perf.md` | 與它所量測的程式碼放在一起，也就是去掉 `-perf` 後同名的設計文件旁邊 | 最近三次的效能量測結果，每筆釘在一個 commit 上 |
-| `docs/code-mereology.json` | Repository 根目錄 | 全庫共用的 tag 表與文件掃描排除目錄 |
+| `docs/code-mereology.json` | Repository 根目錄的 `docs/` | 全庫共用的 code-mereology 設定。目前支援 `tags`（tag 表）與 `exclude`（文件掃描排除目錄）。見[內容規則](SKILL_ch.md#內容規則)。 |
 
 - `bd-` 或 `sd-` 檔名的第二段是文件的角色，所以從檔案清單就看得出每份文件裝的是什麼。角色由文件的組成決定，檔名與組成不符時 [list-relations.mjs](scripts/list-relations.mjs) 會報錯。
 - monorepo 採用同一模型的巢狀結構：
