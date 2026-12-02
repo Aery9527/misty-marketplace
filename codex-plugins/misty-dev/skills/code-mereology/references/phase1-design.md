@@ -11,7 +11,8 @@ document tree ends in a leaf the user has confirmed and Phase 2 can consume.
 
 ## Role Determination
 
-MUST decide the role before writing a single line, because the file name states it. Neither a `-perf` record nor a `-plan` file is this phase's design output, and neither carries a role.
+- MUST decide an assembly or design document's role before writing it because the file name states the role.
+- The `sd-*-plan.md` and `sd-*-perf.md` companion files stay outside this phase's design outputs and the document graph.
 
 - For an assembly:
     - If its subject divides into groups that each have rules of their own, e.g. the layers of a backend, or spans submodules, its role is atlas: `bd-atlas-<topic-name>.md`, with one child assembly per group or per participating submodule.
@@ -53,7 +54,7 @@ This section plans the graph — which nodes exist and which edges join them. No
 - When adding an instance of an existing role under the same rules, MUST update only `parts`. A change to the diagram MUST reflect a change to a role type or a relationship rule.
 - In Mermaid labels, MUST escape literal `<` and `>` as `#lt;` and `#gt;` so the renderer displays them as text.
 - MUST NOT sink into how any single module behaves internally — that belongs to the `sd-*.md` it links to. A `bd-*.md` explaining one module's rules has become a design document in the wrong place.
-- Carries no line limit; the 300-line rule binds design documents only, and never a `-perf` record.
+- An assembly document has no line limit. The 300-line rule applies to `sd` design documents.
 - An atlas and its child assemblies divide the content as follows:
     - The atlas MUST describe only what holds between its children: what each child is, how the children relate and depend on each other, and which code each child covers, e.g. by folder, so a reader can choose the child for the code at hand.
     - The atlas MUST also name the code of its subject that no child covers and that has no design document, e.g. an entry point or build configuration, and state which documents to read before changing it.
@@ -151,7 +152,7 @@ Promotion alone MUST NOT trigger a rewrite of any test or implementation.
 
 A role changes only in this phase, e.g. when a leaf is split into a branch or a map is grouped into an atlas.
 
-- MUST rename the file to the new role in the same change, together with any `-plan` and `-perf` file beside it.
+- MUST rename the file to the new role in the same change. When renaming an `sd`, MUST also rename any matching `-plan` and `-perf` companion files in that change.
 - MUST update every reference to the old name in that change:
     - Header relations in other documents. [list-relations.mjs](../scripts/list-relations.mjs) reports each one left behind as a missing target.
     - `code-mereology-leaf` header comments of tests, which name the old path. Promotion Lifecycle decides the leaf each one moves to.

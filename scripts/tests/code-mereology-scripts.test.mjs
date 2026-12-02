@@ -337,6 +337,31 @@ test('list-relations 逐字輸出全庫、直接關係、全部上層與 tag 候
   });
 });
 
+test('list-relations 掃描名稱以 plan 或 perf 結尾的組裝文件，並略過模組旁檔', () => {
+  withDirectory(directory => {
+    const atlas = 'docs/bd-atlas-company-plan.md';
+    const map = 'docs/bd-map-release-perf.md';
+    const leaf = 'service/sd-leaf-release.md';
+    write(directory, atlas, relationDocument({ parts: ['[發布](bd-map-release-perf.md): 發布主題'] }));
+    write(directory, map, relationDocument({ parts: ['[發布模組](../service/sd-leaf-release.md): 執行發布'] }));
+    write(directory, leaf, relationDocument({
+      body: '[延後工作](sd-leaf-release-plan.md)\n\n[量測紀錄](sd-leaf-release-perf.md)',
+    }));
+    write(directory, 'service/sd-leaf-release-plan.md', '延後工作\n');
+    write(directory, 'service/sd-leaf-release-perf.md', '量測紀錄\n');
+
+    const stdout = atlas + '\tparts\t' + map + '\t發布主題\n'
+      + map + '\tparts\t' + leaf + '\t執行發布\n';
+    assert.deepEqual(relations(directory), { status: 0, stdout, stderr: '' });
+    assert.deepEqual(relations(directory, ['-a', map]), { status: 0, stdout, stderr: '' });
+
+    write(directory, leaf, relationDocument({ body: '[發布](../docs/bd-map-release-perf.md)' }));
+    const result = relations(directory);
+    assert.equal(result.status, 1);
+    assert.equal(result.stderr, 'ERROR ' + leaf + ':9: design document link belongs in the relation header\n');
+  });
+});
+
 test('list-relations 驗證繼承、合併上層 tag，並維持診斷行號', () => {
   withDirectory(directory => {
     const files = relationExample(directory);
