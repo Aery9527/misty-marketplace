@@ -1,11 +1,8 @@
 # code-mereology
 
-A development workflow whose only specification document is a design document.
-Its durable outputs are tests, implementation code, and an optional performance
-record; a temporary deferred-change plan may hold work intended for later. It
-takes its name from mereology, the study of part-whole relations — the
-difference between a module being part of something and merely depending on it
-runs through its entire document model.
+- A development workflow whose only specification document is a design document.
+- Its durable outputs are tests, implementation code, and an optional performance record.
+- It takes its name from mereology, the study of part-whole relations. The difference between a module being part of something and merely depending on it runs through its entire document model.
 
 ## Quick Navigation
 
@@ -20,21 +17,15 @@ runs through its entire document model.
 
 ## What Problem It Solves
 
-Design documents rot. They describe how something works, the code moves on, and
-a year later nobody trusts the document enough to read it.
-
-This skill's answer is to give the document less to be wrong about. A design
-document states what a module does, what it owns, and what to watch out for —
-never how it does it. Interfaces are Markdown links into the real code rather
-than copies of it. Behavior is pinned by tests rather than prose. What remains
-in the document is the part that changes slowly.
-
-There is no durable implementation-plan or standalone SBE document. A temporary
-`sd-*-plan.md` may preserve one or more proposed changes, as separate entries,
-while they are deferred, but none is current design or confirmed
-specification, and each is deleted after its own delivery. Frozen examples
-live only in failing tests, which cannot drift from the code without turning
-red.
+- Design documents rot: they describe how something works, the code moves on, and a year later nobody trusts the document enough to read it.
+- This skill's answer is to give the document less to be wrong about:
+    - A design document states what a module does, what it owns, and what to watch out for — never how it does it.
+    - Interfaces are Markdown links into the real code rather than copies of it.
+    - Behavior is pinned by tests rather than prose.
+    - What remains in the document is the part that changes slowly.
+- There is no durable implementation-plan or standalone SBE document:
+    - A temporary `sd-*-plan.md` may preserve one or more proposed changes, as separate entries, while they are deferred, but none is current design or confirmed specification. Each entry is deleted after its own delivery.
+    - Frozen examples live only in failing tests, which cannot drift from the code without turning red.
 
 [Back to top](#quick-navigation)
 
@@ -42,19 +33,21 @@ red.
 
 ## The Four Phases
 
-Each phase is loaded on its own. A phase states what it needs before starting
-and what it produces, so any one of them can be picked up cold.
+- Each phase is loaded on its own.
+- A phase states what it needs before starting and what it produces, so any one of them can be picked up cold.
 
 ```mermaid
 flowchart TD
-    Design["Phase 1 — modular design<br/>documents and module boundaries"]
-    Spec["Phase 2 — SBE as failing tests<br/>examples become red tests"]
-    Build["Phase 3 — implementation<br/>turn them green, one at a time"]
-    Measure["Phase 4 — performance<br/>optional, any time later"]
     Plan["Deferred change plan<br/>temporary intent outside the phases"]
+    Design["Phase 1 — modular design<br/>documents and module boundaries"]
+    subgraph PerLeaf["Once per leaf module"]
+        Spec["Phase 2 — SBE as failing tests<br/>examples become red tests"]
+        Build["Phase 3 — implementation<br/>turn them green, one at a time"]
+    end
+    Measure["Phase 4 — performance<br/>optional, any time later"]
 
     Plan -.->|"user chooses to execute"| Design
-    Design -->|"user confirms each document"| Spec
+    Design -->|"user confirms each document"| PerLeaf
     Spec -->|"user confirms the failing tests"| Build
     Build -.->|"if it is worth measuring"| Measure
 
@@ -64,11 +57,10 @@ flowchart TD
     class Measure,Plan optional
 ```
 
-The two solid arrows are user gates. Nothing proceeds past them on the agent's
-own judgement: the user confirms every document before its modules are opened,
-and confirms the failing tests before a line of implementation is written.
-
-Phases 2 and 3 run once per leaf module, not once per tree.
+- The two solid arrows are user gates. Nothing proceeds past them on the agent's own judgement:
+    - The user confirms every document before its modules are opened.
+    - The user confirms the failing tests before a line of implementation is written.
+- Phases 2 and 3 run once per leaf module, not once per tree.
 
 [Back to top](#quick-navigation)
 
@@ -76,41 +68,78 @@ Phases 2 and 3 run once per leaf module, not once per tree.
 
 ## Document Model
 
-Documentation descends through two layers. A topic layer says what the assembled
-whole delivers; a module layer says what one component does and where its
-boundary lies. Readers enter through a topic and descend into components.
+- Documentation descends through two layers:
+    - A topic layer says what the assembled whole delivers.
+    - A module layer says what one component does and where its boundary lies.
+- Readers enter through a topic and descend into components.
 
 ```mermaid
+---
+config:
+  flowchart:
+    wrappingWidth: 320
+---
 flowchart TD
+    accTitle: Document model
+    accDescr: The parts and depends relations each of the four document roles can have, and the interface link from a leaf to code.
     subgraph TopicLayer["Topic layer — under docs/"]
-        RootBd["bd-checkout.md"]
-        SubBd["bd-payment.md"]
+        Atlas["bd-atlas-checkout.md"]
+        MapPayment["bd-map-payment.md"]
+        MapOrder["bd-map-order.md"]
+        MapMember["bd-map-member.md"]
     end
 
     subgraph ModuleLayer["Module layer — beside the code"]
-        Overview["sd-payment.md — overview"]
-        Charge["sd-charge.md — leaf"]
-        Risk["sd-risk.md — leaf"]
+        BranchOrder["sd-branch-order.md"]
+        Cart["sd-leaf-cart.md"]
+        BranchPayment["sd-branch-payment.md"]
+        Charge["sd-leaf-charge.md"]
+        Refund["sd-leaf-refund.md"]
+        Risk["sd-leaf-risk.md"]
+        Ledger["sd-leaf-ledger.md<br/>partial leaf"]
         Code["charge.go"]
     end
 
-    RootBd --> SubBd
-    SubBd --> Overview
-    Overview --> Charge
-    Overview --> Risk
-    Charge --> Code
-    Charge -.->|"depends on"| Risk
+    Atlas -->|"parts"| MapPayment
+    Atlas -->|"parts"| MapOrder
+    Atlas -.->|"depends"| MapMember
+    MapOrder -.->|"depends"| MapPayment
+    MapOrder --->|"parts"| BranchOrder
+    MapPayment -->|"parts"| BranchPayment
+    MapPayment -->|"parts"| Risk
+    BranchOrder -->|"parts"| Cart
+    BranchOrder -.->|"depends"| BranchPayment
+    BranchPayment -->|"parts"| Charge
+    BranchPayment -->|"parts"| Refund
+    BranchPayment -.->|"depends"| Risk
+    Refund -.->|"depends"| Charge
+    Charge -.->|"depends"| Ledger
+    Charge ==>|"interface link"| Code
 
     classDef topic stroke:#1f6feb,stroke-width:2px
     classDef module stroke:#2ea043,stroke-width:2px
+    classDef partial stroke:#2ea043,stroke-width:2px,stroke-dasharray:6 3
     classDef code stroke:#797979,stroke-width:2px,stroke-dasharray:4 2
-    class RootBd,SubBd topic
-    class Overview,Charge,Risk module
+    class Atlas,MapOrder,MapPayment,MapMember topic
+    class BranchOrder,Cart,BranchPayment,Charge,Refund,Risk module
+    class Ledger partial
     class Code code
 ```
 
-- Solid arrows between documents are composition. The dashed arrow is a dependency. `sd-charge.md` stays a leaf because it needs risk checking as a capability.
-- The arrow from a leaf to code is an interface link in the body. [list-relations.mjs](scripts/list-relations.mjs) follows the links between documents in their headers. Phase 3 uses it in reverse to find affected parents and dependents.
+- Solid arrows are `parts` and dashed arrows are `depends`; both are declared in a document's header. The thick arrow is an interface link from the body of a leaf to code, and is not a document relation.
+- The diagram shows every relation each role can have:
+
+| Role | `parts` link to | `depends` link to | Example in the diagram |
+|------|-----------------|-------------------|------------------------|
+| atlas | `bd`, atlas or map | `bd` | `bd-atlas-checkout.md` is made of the payment and order topics, and needs the outcome of the member topic |
+| map | `sd`, branch or leaf | `bd` | `bd-map-payment.md` links to one branch and one leaf; `bd-map-order.md` needs the outcome of the payment topic |
+| branch | `sd`, branch or leaf | `sd`, branch or leaf | `sd-branch-payment.md` is made of charge and refund, and needs risk checking; `sd-branch-order.md` needs the whole payment concept |
+| leaf | none | leaf | `sd-leaf-refund.md` needs the capability of charge |
+| partial leaf | none | none | `sd-leaf-ledger.md` entered because `sd-leaf-charge.md` depends on it, and no map links to it yet |
+
+- `sd-leaf-risk.md` has low cohesion with the other payment modules, so it stays outside `sd-branch-payment.md`: the branch depends on it, and the map links to it directly.
+- Neither `parts` nor `depends` forms a cycle.
+- [list-relations.mjs](scripts/list-relations.mjs) follows the links between documents in their headers. Phase 3 uses it in reverse to find affected parents and dependents.
 
 [Back to top](#quick-navigation)
 
@@ -120,14 +149,22 @@ flowchart TD
 
 | Name | Lives | Subject |
 |------|-------|---------|
-| `bd-<topic>.md` | `docs/` at a scope root | What the assembled whole delivers — a business requirement, an architectural account, an end-to-end data flow |
-| `sd-<feature>.md` | Beside the code it describes | One module: its responsibility, boundary, and caveats |
-| `sd-<feature>-plan.md` | Beside its existing design document | Temporary work intended for later, one or more `---`-separated entries per file; outside the document graph, each entry deleted after its delivery |
-| `sd-<feature>-perf.md` | Beside the code it measures | The three most recent performance measurements, each pinned to a commit |
+| `bd-atlas-<topic>.md` | `docs/` at a scope root, or the folder in it named after its parent atlas | An assembly made of other assemblies: how they relate and what holds between them |
+| `bd-map-<topic>.md` | `docs/` at a scope root, or the folder in it named after its atlas | An assembly made of modules: what the assembled whole delivers, e.g. a business requirement, an architectural account, an end-to-end data flow |
+| `sd-branch-<feature>.md` | Beside the code it describes | An abstract concept made of sub-modules: how they compose into it |
+| `sd-leaf-<feature>.md` | Beside the code it describes | One module: its responsibility, boundary, and caveats |
+| `sd-branch-<feature>-plan.md`<br/>`sd-leaf-<feature>-plan.md` | Beside the design document that has the same name without `-plan` | Temporary work intended for later, one or more `---`-separated entries per file; outside the document graph, each entry deleted after its delivery |
+| `sd-branch-<feature>-perf.md`<br/>`sd-leaf-<feature>-perf.md` | Beside the code it measures, next to the design document that has the same name without `-perf` | The three most recent performance measurements, each pinned to a commit |
 | `docs/code-mereology.json` | Repository root | One tag table and directory exclusions for the document scan |
 
-A monorepo nests the same model: one `docs/` at the repository root for how
-submodules assemble, plus one at each submodule root for its own internals.
+- The second part of a `bd-` or `sd-` file name is the document's role, so a file listing shows what each document holds. The role follows from what the document is made of, and [list-relations.mjs](scripts/list-relations.mjs) rejects a name that disagrees.
+- A monorepo nests the same model:
+    - An atlas in the `docs/` at the repository root says how the submodules assemble.
+    - The `docs/` at each submodule root says how its own internals work.
+- One `docs/` may nest it too: an atlas groups the modules into child assemblies, e.g. one per layer.
+    - The atlas says how the groups relate.
+    - Each child says what its group holds.
+    - The children of `docs/bd-atlas-web.md` can go into `docs/bd-atlas-web/`. That folder holds only `bd` files directly linked by the atlas's `parts` and has no subdirectories. A standalone map stays directly in `docs/`.
 
 [Back to top](#quick-navigation)
 
@@ -135,40 +172,17 @@ submodules assemble, plus one at each submodule root for its own internals.
 
 ## Decisions Worth Knowing
 
-These are the choices most likely to surprise someone reading the rules for the
-first time.
-
-**Frozen examples live only in tests.** A deferred entry may carry provisional
-examples as proposal input, but Phase 2 revalidates them and writes the confirmed
-cases as failing tests. That entry is then deleted rather than becoming a second
-source of truth.
-
-**Deferred plans are intent, not specification.** They may remain unlinked and
-wait until the user chooses to execute them. Execution still passes through the
-normal design and test gates; once the work and design documents agree, the
-entry is deleted.
-
-**A plan entry leads with why, not just what.** A design document keeps
-attracting change requests after delivery, so one plan file may hold several
-`---`-separated entries recorded at different times. Each opens with the
-requirement that prompted it — the delta alone can't tell a later reader
-whether it's still worth doing once the situation behind it is forgotten.
-
-**A design document is capped at 300 lines, diagrams excluded.** Going over is
-read as the module carrying too much, and the only permitted response is
-splitting it — compressing the prose to fit is explicitly forbidden.
-
-**The user prunes the tests, not a checklist.** Judging concrete inputs and
-outputs is easier than judging abstract descriptions of them, so what gets
-reviewed is the tests themselves rather than a list of cases to tick off.
-
-**Every test file names its design document in a header comment.** Inferring the
-owner from what sits next to the code works right up until a folder gains a
-second design document, and then it breaks silently.
-
-- **An existing module gets documented one capability at a time.** A new use of an undocumented module starts with a partial leaf covering only the capability needed. Phase 2 can use only covered capabilities. Once the final capability is covered, remove the marker and connect the document to a topic.
-- **Relationships are declared in headers.** `parts` identifies composition. `depends` identifies a required capability or topic outcome. The reason beside a link helps readers decide which documents to open.
-- **Tags follow composition.** A tag declared on a topic applies to its descendants. Inherited tags let a query find module documents without repeating tag declarations.
+- **Frozen examples live only in tests.** A deferred entry may carry provisional examples as proposal input, but Phase 2 revalidates them and writes the confirmed cases as failing tests. That entry is then deleted rather than becoming a second source of truth.
+- **Deferred plans are intent, not specification.** They may remain unlinked and wait until the user chooses to execute them. Execution still passes through the normal design and test gates; once the work and design documents agree, the entry is deleted.
+- **A plan entry leads with why, not just what.** A design document keeps attracting change requests after delivery, so one plan file may hold several `---`-separated entries recorded at different times. Each opens with the requirement that prompted it — the delta alone can't tell a later reader whether it's still worth doing once the situation behind it is forgotten.
+- **A design document is capped at 300 lines, diagrams excluded.** Going over means the module carries too much responsibility. The only response is to split it into smaller modules. Compressing the module's information to fit the limit is forbidden.
+- **The user prunes the tests, not a checklist.** Judging concrete inputs and outputs is easier than judging abstract descriptions of them, so what gets reviewed is the tests themselves rather than a list of cases to tick off.
+- **Every test file names its design document in a header comment.** Without the comment, a second design document in the same folder makes it impossible to tell which design document owns the test.
+- **An existing module gets documented one capability at a time.** A new use of an undocumented module starts with a `partial leaf` that covers only the capability needed, with a marker listing what it covers. Phase 2 can write tests only for capabilities the document already covers; when it needs another one, Phase 1 adds it to the document first. Once every capability of the module is covered, remove the marker: the document becomes an ordinary leaf, and a map links to it in `parts`.
+- **The file name states the role.** Each document is an atlas, a map, a branch, or a leaf, and the name says which. When the role changes, e.g. a leaf is split into a branch, the file is renamed and every reference to the old name is updated in the same change.
+- **Relationships are declared in headers.** `parts` identifies the modules that make up a document's subject. `depends` identifies the capabilities the subject needs from elsewhere. The reason beside a link helps readers decide which documents to open.
+- **Relationships have no cycles.** Neither `parts` nor `depends` may form a cycle. A cycle means a shared contract wants extracting or a responsibility sits on the wrong side of a boundary, and [list-relations.mjs](scripts/list-relations.mjs) reports it as an error.
+- **Tags follow composition.** A tag declared on a topic is inherited by the documents below it, so each module can omit the repeated tag declaration. One query then finds all the related modules.
 
 [Back to top](#quick-navigation)
 
@@ -176,17 +190,16 @@ second design document, and then it breaks silently.
 
 ## Where The Rules Live
 
-This file is an overview. The rules an agent actually follows are in
-[SKILL.md](SKILL.md) and the phase references it routes to:
-
-- [Phase 1 — Modular Design](references/phase1-design.md)
-- [Phase 2 — SBE As Failing Tests](references/phase2-sbe.md)
-- [Phase 3 — Implementation](references/phase3-tdd.md)
-- [Phase 4 — Performance Verification](references/phase4-benchmark.md)
-
-- [count-lines.mjs](scripts/count-lines.mjs) checks the line limit.
-- [list-planned.mjs](scripts/list-planned.mjs) finds links to targets that do not exist yet.
-- [list-plans.mjs](scripts/list-plans.mjs) finds deferred plans.
-- [list-relations.mjs](scripts/list-relations.mjs) validates the document graph and queries links and tags.
+- This file is an overview.
+- The rules an agent actually follows are in [SKILL.md](SKILL.md) and the phase references it routes to:
+    - [Phase 1 — Modular Design](references/phase1-design.md)
+    - [Phase 2 — SBE As Failing Tests](references/phase2-sbe.md)
+    - [Phase 3 — Implementation](references/phase3-tdd.md)
+    - [Phase 4 — Performance Verification](references/phase4-benchmark.md)
+- The bundled scripts:
+    - [count-lines.mjs](scripts/count-lines.mjs) checks the line limit.
+    - [list-planned.mjs](scripts/list-planned.mjs) finds links to targets that do not exist yet.
+    - [list-plans.mjs](scripts/list-plans.mjs) finds deferred plans.
+    - [list-relations.mjs](scripts/list-relations.mjs) validates the document graph and queries links and tags.
 
 [Back to top](#quick-navigation)

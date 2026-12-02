@@ -1,9 +1,25 @@
-// 驗證組成與依賴圖，計算可確定的 tag 繼承，依查詢產生輸出列。
+// 驗證文件的角色、組成與依賴圖沒有環，計算可確定的 tag 繼承，依查詢產生輸出列。
 
 import { compareWithoutCase } from './find-files.mjs';
+import { roleOf } from './relation-documents.mjs';
 
 // Tag 必須含一到三段小寫字母或數字。
 export const TAG_NAME = /^[a-z0-9]+(?:-[a-z0-9]+){0,2}$/;
+
+// 有組成的角色各自可連到的檔案種類，以及連到其他種類時的診斷。leaf 沒有組成。
+const PART_RULES = {
+  atlas: { prefix: 'bd-', message: 'an atlas links to assembly documents only' },
+  map: { prefix: 'sd-', message: 'a map links to module documents only' },
+  branch: { prefix: 'sd-', message: 'a branch links to module documents only' },
+};
+
+// 必須有組成的角色，以及缺少組成時的診斷。
+const MISSING_PARTS = { atlas: 'an atlas must have parts', branch: 'a branch must have parts' };
+
+/** 取出以正斜線表示的路徑中的檔名。 */
+function fileName(file) {
+  return file.split('/').at(-1);
+}
 
 /** 比較相對路徑。只有大小寫不同時，以原始路徑固定順序。 */
 function comparePaths(left, right) {
@@ -13,7 +29,7 @@ function comparePaths(left, right) {
 /** 驗證邊及宣告的 tag。只把可用的資料放入圖。 */
 function indexDocuments(ordered, { knownTags, resolveTarget }, report) {
   const nodes = new Map(ordered.map(document => [document.file, {
-    document, outgoing: [], incoming: [], children: [], declared: new Map(), inherited: new Map(),
+    document, outgoing: [], incoming: [], children: [], dependencies: [], declared: new Map(), inherited: new Map(),
   }]));
   const used = new Set();
   for (const node of nodes.values()) {
@@ -45,7 +61,7 @@ function indexDocuments(ordered, { knownTags, resolveTarget }, report) {
       seen.add(key);
       const destination = nodes.get(target);
       if (!item.planned && !destination) continue;
-      const issue = dependencyIssue(item, { document, target, destination });
+      const issue = dependencyIssue(item, { document, target });
       if (issue) {
         report(document.file, issue, item.line);
         continue;
@@ -54,7 +70,7 @@ function indexDocuments(ordered, { knownTags, resolveTarget }, report) {
       node.outgoing.push(edge);
       if (destination) {
         destination.incoming.push(edge);
-        if (edge.kind === 'parts') node.children.push(destination);
+        (edge.kind === 'parts' ? node.children : node.dependencies).push(destination);
       }
     }
   }
@@ -64,21 +80,53 @@ function indexDocuments(ordered, { knownTags, resolveTarget }, report) {
   return nodes;
 }
 
-/** 驗證可從檔案種類與區塊形狀確認的依賴限制。 */
-function dependencyIssue({ kind }, { document, target, destination }) {
+/** 驗證可從檔案種類、角色與 partial 標記確認的依賴限制。 */
+function dependencyIssue({ kind }, { document, target }) {
   if (kind !== 'depends') return null;
-  const sourceName = document.file.split('/').at(-1);
-  const targetName = target.split('/').at(-1);
+  const sourceName = fileName(document.file);
+  const targetName = fileName(target);
   if (sourceName.slice(0, 2) !== targetName.slice(0, 2)) return 'dependency endpoints must have the same kind';
   if (sourceName.startsWith('bd-')) return null;
-  if (document.hasParts || destination?.document.hasParts) return 'dependency cannot join an overview';
+  if (roleOf(sourceName) === 'leaf' && roleOf(targetName) === 'branch') return 'a leaf depends on leaves only';
   if (document.partial) return 'a partial leaf cannot declare dependencies';
   return null;
 }
 
+/** 回報一份文件中與其角色不符的組成項目。 */
+function checkParts(document, role, report) {
+  const rule = PART_RULES[role];
+  for (const { kind, target, line } of document.relations) {
+    if (kind !== 'parts') continue;
+    if (!rule) report(document.file, 'a leaf cannot have parts', line);
+    else if (!fileName(target).startsWith(rule.prefix)) report(document.file, rule.message, line);
+  }
+}
+
+/** 回報檔名沒有寫出角色的規劃中目標。已存在的目標由它自己的檔名診斷。 */
+function checkPlannedTargets(document, report) {
+  for (const { planned, target, line } of document.relations) {
+    if (planned && !roleOf(fileName(target))) report(document.file, 'planned target file name states no role', line);
+  }
+}
+
+/** 驗證每份文件與規劃中目標的檔名寫出角色，且角色與組成及 partial 標記相符。 */
+function checkRoles(nodes, report) {
+  for (const { document } of nodes.values()) {
+    checkPlannedTargets(document, report);
+    const role = roleOf(fileName(document.file));
+    if (!role) {
+      report(document.file, 'file name states no role: expected bd-atlas-, bd-map-, sd-branch-, or sd-leaf-');
+      continue;
+    }
+    if (document.partial && role !== 'leaf') report(document.file, 'only a leaf can carry the partial marker');
+    if (MISSING_PARTS[role] && !document.hasParts) report(document.file, MISSING_PARTS[role], document.partsLine);
+    checkParts(document, role, report);
+  }
+}
+
 /** 由每份組裝文件走訪組成，並驗證只靠依賴加入的 partial leaf。 */
 function checkReachability(nodes, report) {
-  const queue = [...nodes.values()].filter(node => node.document.file.split('/').at(-1).startsWith('bd-'));
+  const queue = [...nodes.values()].filter(node => fileName(node.document.file).startsWith('bd-'));
   const reached = new Set(queue);
   for (let i = 0; i < queue.length; i++) {
     for (const child of queue[i].children) {
@@ -97,36 +145,41 @@ function checkReachability(nodes, report) {
   }
 }
 
-/** 回報從排序最前文件開始的組成環路徑，保留 parts 鍵所在行。 */
-function reportCycle(cycle, report) {
+/** 回報從排序最前文件開始的環路徑。組成環標在 parts 鍵所在行，依賴環標在指向下一份文件的項目。 */
+function reportCycle(cycle, kind, report) {
   const sorted = cycle.map(node => node.document.file).sort(comparePaths);
   const start = cycle.findIndex(node => node.document.file === sorted[0]);
   const route = cycle.slice(start).concat(cycle.slice(0, start));
-  const first = route[0].document;
+  const first = route[0];
   const paths = route.map(node => node.document.file);
-  report(first.file, 'parts cycle: ' + [...paths, first.file].join(' -> '), first.partsLine);
+  const next = paths[1] ?? paths[0];
+  const line = kind === 'parts'
+    ? first.document.partsLine
+    : first.outgoing.find(edge => edge.kind === kind && edge.target === next).line;
+  report(paths[0], kind + ' cycle: ' + [...paths, paths[0]].join(' -> '), line);
 }
 
-/** 找出拓撲排序未能展開的節點中可重現的組成環。 */
-function checkCycles(blocked, report) {
+/** 在候選節點中沿組成或依賴找出可重現的環。 */
+function checkCycles(candidates, kind, report) {
+  const linked = kind === 'parts' ? 'children' : 'dependencies';
   const visited = new Set();
   const active = new Map();
-  for (const root of blocked) {
+  for (const root of candidates) {
     if (visited.has(root)) continue;
     const stack = [{ node: root, next: 0 }];
     visited.add(root);
     active.set(root, 0);
     while (stack.length) {
       const frame = stack.at(-1);
-      const child = frame.node.children[frame.next++];
+      const child = frame.node[linked][frame.next++];
       if (!child) {
         active.delete(frame.node);
         stack.pop();
         continue;
       }
-      if (!blocked.has(child)) continue;
+      if (!candidates.has(child)) continue;
       if (active.has(child)) {
-        reportCycle(stack.slice(active.get(child)).map(item => item.node), report);
+        reportCycle(stack.slice(active.get(child)).map(item => item.node), kind, report);
       } else if (!visited.has(child)) {
         visited.add(child);
         active.set(child, stack.length);
@@ -164,11 +217,12 @@ function inheritTags(nodes, report) {
   }
   const blocked = new Set(remaining.keys());
   for (const node of blocked) node.inherited.clear();
-  checkCycles(blocked, report);
+  // 拓撲排序未能展開的節點才可能在組成環上。
+  checkCycles(blocked, 'parts', report);
 }
 
 /**
- * 從有效標頭建立供查詢的關係圖，並診斷不合法的關係與 tag。
+ * 從有效標頭建立供查詢的關係圖，並診斷不合法的角色、關係與 tag。
  *
  * @param {Map<string, object>} documents 已經解析的文件。
  * @param {object} settings 有效 tag 表及路徑解析函式。
@@ -178,8 +232,10 @@ function inheritTags(nodes, report) {
 export function buildRelationGraph(documents, settings, report) {
   const ordered = [...documents.values()].sort((left, right) => comparePaths(left.file, right.file));
   const graph = indexDocuments(ordered, settings, report);
+  checkRoles(graph, report);
   checkReachability(graph, report);
   inheritTags(graph, report);
+  checkCycles(new Set(graph.values()), 'depends', report);
   return graph;
 }
 

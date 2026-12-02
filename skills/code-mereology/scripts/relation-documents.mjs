@@ -5,8 +5,8 @@ import path from 'node:path';
 import { scanInlineMarkdown } from './markdown-inline.mjs';
 import { readLines } from './read-lines.mjs';
 
-// 只有組裝文件和模組文件是關係圖節點。
-export const DESIGN_NAME = /^(?:bd|sd)-(?!.*(?:-plan|-perf)\.md$).+\.md$/;
+// plan 與 perf 旁檔只用在模組文件，組裝主題可以用這些字詞結尾。
+export const DESIGN_NAME = /^(?:bd-.+|sd-(?!.*-(?:plan|perf)\.md$).+)\.md$/;
 
 // 三個鍵必須各出現一次，並依其宣告順序排列。
 const HEADER_KEY = /^- `(parts|depends|tags)`:(.*)$/;
@@ -15,9 +15,23 @@ const HEADER_ORDER = ['parts', 'depends', 'tags'];
 // 關係使用單行 inline link。planned 標記沿用 list-planned 對空白的判定。
 const RELATION_ITEM = /^ {2,}- \[([^\][\r\n]+)\]\(([^()\p{White_Space}\u001c-\u001f]+)\)([\p{White_Space}\u001c-\u001f]*\(planned\))?:(?: (.*))?$/u;
 
+// 檔名的第二段寫出文件的角色。
+const ROLE_NAME = /^(?:bd-(atlas|map)|sd-(branch|leaf))-.+\.md$/;
+
 /** 判斷一個實際檔名是否屬於文件關係圖。 */
 export function isDesignFile(name) {
   return DESIGN_NAME.test(name);
+}
+
+/**
+ * 從檔名取出文件的角色。
+ *
+ * @param {string} name 不含目錄的檔名，例如 `sd-leaf-reader.md`。
+ * @returns {'atlas'|'map'|'branch'|'leaf'|undefined} 檔名沒有寫出角色時是 undefined。
+ */
+export function roleOf(name) {
+  const matched = ROLE_NAME.exec(name);
+  return matched?.[1] ?? matched?.[2];
 }
 
 /** 找出 H1 後的第一行，略過空行與開頭的選用 frontmatter。 */

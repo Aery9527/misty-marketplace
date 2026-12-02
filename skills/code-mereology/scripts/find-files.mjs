@@ -34,11 +34,13 @@ function isDirectory(target) {
  *
  * @param {string} root 檔案或搜尋目錄。相對路徑維持相對表示。
  * @param {RegExp} namePattern 不帶查找狀態的檔名規則。
- * @param {Set<string>} excluded 相對於 root 且以正斜線表示的排除目錄。
+ * @param {object} options 選用的搜尋範圍與目錄檢查設定，預設搜尋所有可走訪的目錄。
+ * @param {Set<string>} [options.excluded] 相對於 root 且以正斜線表示的排除目錄。
+ * @param {(directory: string, entries: fs.Dirent[]) => void} [options.inspectDirectory] 檢查受掃描目錄的所有直屬項目，包含不符檔名條件及略過的項目。
  * @returns {string[]} 以正斜線表示並依大小寫無關順序排列的路徑。
  * @throws {Error} root 不存在，或無法讀取搜尋目錄。
  */
-export function findFiles(root, namePattern, excluded = new Set()) {
+export function findFiles(root, namePattern, { excluded = new Set(), inspectDirectory } = {}) {
   const stats = fs.statSync(root, { throwIfNoEntry: false });
   if (stats === undefined) throw new Error('path does not exist');
   const start = path.normalize(root);
@@ -47,6 +49,7 @@ export function findFiles(root, namePattern, excluded = new Set()) {
   /** 收集目前目錄與子目錄中的檔案，保持原有的目錄走訪順序。 */
   function walk(directory) {
     const entries = fs.readdirSync(directory, { withFileTypes: true });
+    inspectDirectory?.(directory, entries);
     const child = (name) => path.join(directory, name);
     const files = entries
       .filter(entry => namePattern.test(entry.name) && !isDirectory(child(entry.name)))

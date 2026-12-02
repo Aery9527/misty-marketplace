@@ -1,8 +1,8 @@
 # Claude Code Bridge Runtime
 
 - `parts`:
-    - [Broker 與 session lifecycle](../sd-broker-session-lifecycle.md): 協調 live bridge session、graceful interruption 與 session cleanup，並以 job record 作為狀態來源。
-    - [Session transfer](../sd-session-transfer.md): 將 Codex context 轉換成 bridge-owned Claude session，並回傳可續接命令。
+    - [Broker 與 session lifecycle](../sd-leaf-broker-session-lifecycle.md): 協調 live bridge session、graceful interruption 與 session cleanup，並以 job record 作為狀態來源。
+    - [Session transfer](../sd-leaf-session-transfer.md): 將 Codex context 轉換成 bridge-owned Claude session，並回傳可續接命令。
 - `depends`:
 - `tags`: `claude-bridge`
 

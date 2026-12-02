@@ -1,6 +1,8 @@
 # code-mereology
 
-一套開發流程，它唯一的規格文件是設計文件；長期產出是測試、實作程式碼與選配的效能紀錄，另可用暫存的延後變更 plan 保留日後才要做的工作。名字取自 mereology（部分整體論）——研究「部分與整體關係」的學問；「一個模組是某物的一部分」與「它只是依賴某物」之間的區別，貫穿了它整個文件模型。
+- 一套開發流程，唯一的規格文件是設計文件。
+- 長期產出是測試、實作程式碼與選配的效能紀錄。
+- 名字取自 mereology（部分整體論），即研究「部分與整體關係」的學問。「一個模組是某物的一部分」與「它只是依賴某物」之間的區別，貫穿整個文件模型。
 
 ## 快速導覽
 
@@ -15,11 +17,15 @@
 
 ## 它解決什麼問題
 
-設計文件會腐爛。它描述某個東西怎麼運作，程式碼往前走了，一年後沒有人信任那份文件到願意打開它。
-
-這個 skill 的解法是：讓文件可能寫錯的東西變少。設計文件說明一個模組做什麼、擁有什麼職責、有哪些要注意的地方——但從不說明它怎麼做到。介面是指向真實程式碼的 Markdown link，而不是它的複本。行為由測試釘住，而不是由散文描述。留在文件裡的，是變動最慢的那一部分。
-
-這裡沒有長期保存的實作計畫或獨立 SBE 文件。暫存的 `sd-*-plan.md` 可以用個別條目保留一個以上延後中的提案，但沒有一筆是現行設計或已確認規格，每筆條目在自己交付後就會個別刪除。凍結後的範例只活在失敗測試裡——測試無法在不變紅的情況下與程式碼脫節。
+- 設計文件會腐爛：它描述某個東西怎麼運作，程式碼往前走了，一年後沒有人信任那份文件到願意打開它。
+- 這個 skill 的解法是讓文件可能寫錯的東西變少：
+    - 設計文件說明一個模組做什麼、擁有什麼職責、有哪些要注意的地方，但從不說明它怎麼做到。
+    - 介面是指向真實程式碼的 Markdown link，而不是它的複本。
+    - 行為由測試釘住，而不是由散文描述。
+    - 留在文件裡的，是變動最慢的那一部分。
+- 這裡沒有長期保存的實作計畫或獨立 SBE 文件：
+    - 暫存的 `sd-*-plan.md` 可以用個別條目保留一個以上延後中的提案，但沒有一筆是現行設計或已確認規格。每筆條目在自己交付後個別刪除。
+    - 凍結後的範例只活在失敗測試裡。測試無法在不變紅的情況下與程式碼脫節。
 
 [返回開頭](#快速導覽)
 
@@ -27,20 +33,23 @@
 
 ## 四個階段
 
-每個階段各自獨立載入。每個階段都寫明動手之前需要什麼、自己會產出什麼，因此任一階段都能在沒有前置脈絡的情況下接手。
+- 每個階段各自獨立載入。
+- 每個階段都寫明動手之前需要什麼、自己會產出什麼，因此任一階段都能在沒有前置脈絡的情況下接手。
 
 ```mermaid
 flowchart TD
-    Design["Phase 1 — modular design<br/>documents and module boundaries"]
-    Spec["Phase 2 — SBE as failing tests<br/>examples become red tests"]
-    Build["Phase 3 — implementation<br/>turn them green, one at a time"]
-    Measure["Phase 4 — performance<br/>optional, any time later"]
-    Plan["Deferred change plan<br/>temporary intent outside the phases"]
+    Plan["延後變更計畫<br/>階段之外的暫存意圖"]
+    Design["Phase 1<br/>模組化設計<br/>文件與模組邊界"]
+    subgraph PerLeaf["每個 leaf 模組各跑一輪"]
+        Spec["Phase 2<br/>SBE 落成失敗測試<br/>範例變成紅燈測試"]
+        Build["Phase 3<br/>實作<br/>一次讓一個測試轉綠"]
+    end
+    Measure["Phase 4<br/>效能驗證<br/>選用，之後隨時可做"]
 
-    Plan -.->|"user chooses to execute"| Design
-    Design -->|"user confirms each document"| Spec
-    Spec -->|"user confirms the failing tests"| Build
-    Build -.->|"if it is worth measuring"| Measure
+    Plan -.->|"使用者選擇執行"| Design
+    Design -->|"使用者確認每一份文件"| PerLeaf
+    Spec -->|"使用者確認失敗測試"| Build
+    Build -.->|"值得量測時"| Measure
 
     classDef gated stroke:#1f6feb,stroke-width:2px
     classDef optional stroke:#797979,stroke-width:2px,stroke-dasharray:4 2
@@ -48,9 +57,10 @@ flowchart TD
     class Measure,Plan optional
 ```
 
-兩條實線箭頭是使用者的 gate。agent 嚴禁靠自己的判斷跨過它們：使用者必須確認每一份文件，才能往下打開它的模組；必須確認那組失敗的測試，才能寫下第一行實作。
-
-Phase 2 與 Phase 3 是每個 leaf 模組各跑一輪，而不是整棵樹跑一輪。
+- 兩條實線箭頭是使用者的 gate，agent 嚴禁靠自己的判斷跨過它們：
+    - 使用者必須確認每一份文件，才能往下打開它的模組。
+    - 使用者必須確認那組失敗的測試，才能寫下第一行實作。
+- Phase 2 與 Phase 3 是每個 leaf 模組各跑一輪，而不是整棵樹跑一輪。
 
 [返回開頭](#快速導覽)
 
@@ -58,39 +68,78 @@ Phase 2 與 Phase 3 是每個 leaf 模組各跑一輪，而不是整棵樹跑一
 
 ## 文件模型
 
-文件分兩層下降。主題層說明「組裝起來的整體交付什麼」，模組層說明「單一組件做什麼、邊界在哪」。讀者從主題進入，再往下走到組件。
+- 文件分兩層下降：
+    - 主題層說明「組裝起來的整體交付什麼」。
+    - 模組層說明「單一組件做什麼、邊界在哪」。
+- 讀者從主題進入，再往下走到組件。
 
 ```mermaid
+---
+config:
+  flowchart:
+    wrappingWidth: 320
+---
 flowchart TD
-    subgraph TopicLayer["Topic layer — under docs/"]
-        RootBd["bd-checkout.md"]
-        SubBd["bd-payment.md"]
+    accTitle: 文件模型
+    accDescr: 四種角色的文件之間可以有的 parts 與 depends 關係，以及 leaf 連到程式碼的介面連結。
+    subgraph TopicLayer["主題層 — 放在 docs/"]
+        Atlas["bd-atlas-checkout.md"]
+        MapPayment["bd-map-payment.md"]
+        MapOrder["bd-map-order.md"]
+        MapMember["bd-map-member.md"]
     end
 
-    subgraph ModuleLayer["Module layer — beside the code"]
-        Overview["sd-payment.md — overview"]
-        Charge["sd-charge.md — leaf"]
-        Risk["sd-risk.md — leaf"]
+    subgraph ModuleLayer["模組層 — 放在程式旁邊"]
+        BranchOrder["sd-branch-order.md"]
+        Cart["sd-leaf-cart.md"]
+        BranchPayment["sd-branch-payment.md"]
+        Charge["sd-leaf-charge.md"]
+        Refund["sd-leaf-refund.md"]
+        Risk["sd-leaf-risk.md"]
+        Ledger["sd-leaf-ledger.md<br/>partial leaf"]
         Code["charge.go"]
     end
 
-    RootBd --> SubBd
-    SubBd --> Overview
-    Overview --> Charge
-    Overview --> Risk
-    Charge --> Code
-    Charge -.->|"depends on"| Risk
+    Atlas -->|"parts"| MapPayment
+    Atlas -->|"parts"| MapOrder
+    Atlas -.->|"depends"| MapMember
+    MapOrder -.->|"depends"| MapPayment
+    MapOrder --->|"parts"| BranchOrder
+    MapPayment -->|"parts"| BranchPayment
+    MapPayment -->|"parts"| Risk
+    BranchOrder -->|"parts"| Cart
+    BranchOrder -.->|"depends"| BranchPayment
+    BranchPayment -->|"parts"| Charge
+    BranchPayment -->|"parts"| Refund
+    BranchPayment -.->|"depends"| Risk
+    Refund -.->|"depends"| Charge
+    Charge -.->|"depends"| Ledger
+    Charge ==>|"介面連結"| Code
 
     classDef topic stroke:#1f6feb,stroke-width:2px
     classDef module stroke:#2ea043,stroke-width:2px
+    classDef partial stroke:#2ea043,stroke-width:2px,stroke-dasharray:6 3
     classDef code stroke:#797979,stroke-width:2px,stroke-dasharray:4 2
-    class RootBd,SubBd topic
-    class Overview,Charge,Risk module
+    class Atlas,MapOrder,MapPayment,MapMember topic
+    class BranchOrder,Cart,BranchPayment,Charge,Refund,Risk module
+    class Ledger partial
     class Code code
 ```
 
-- 文件間的實線箭頭表示組成，虛線箭頭表示依賴。`sd-charge.md` 需要風險檢查模組提供能力，因此仍是 leaf。
-- Leaf 指向程式碼的箭頭是正文中的介面連結。[list-relations.mjs](scripts/list-relations.mjs) 走訪標頭中的文件連結。Phase 3 用它反向找出受影響的上層與依賴者。
+- 實線箭頭是 `parts`，虛線箭頭是 `depends`，兩者都宣告在文件的標頭。粗箭頭是 leaf 正文中連到程式碼的介面連結，不屬於文件關係。
+- 圖中畫出每種角色可以有的關係：
+
+| 角色 | `parts` 連到 | `depends` 連到 | 圖中的例子 |
+|------|--------------|----------------|------------|
+| atlas | `bd`，atlas 或 map | `bd` | `bd-atlas-checkout.md` 由付款與訂單兩個主題組成，並需要會員主題交付的結果 |
+| map | `sd`，branch 或 leaf | `bd` | `bd-map-payment.md` 連到一份 branch 與一份 leaf；`bd-map-order.md` 需要付款主題交付的結果 |
+| branch | `sd`，branch 或 leaf | `sd`，branch 或 leaf | `sd-branch-payment.md` 由扣款與退款組成，並需要風險檢查；`sd-branch-order.md` 需要整個付款概念 |
+| leaf | 沒有 | leaf | `sd-leaf-refund.md` 需要扣款的能力 |
+| partial leaf | 沒有 | 沒有 | `sd-leaf-ledger.md` 因為 `sd-leaf-charge.md` 依賴它而進場，還沒有 map 連到它 |
+
+- `sd-leaf-risk.md` 與付款的其他模組內聚力低，所以留在 `sd-branch-payment.md` 之外：branch 依賴它，map 直接連到它。
+- `parts` 與 `depends` 都沒有循環相依。
+- [list-relations.mjs](scripts/list-relations.mjs) 走訪標頭中的文件連結。Phase 3 用它反向找出受影響的上層與依賴者。
 
 [返回開頭](#快速導覽)
 
@@ -100,13 +149,22 @@ flowchart TD
 
 | 檔名 | 位置 | 主題 |
 |------|------|------|
-| `bd-<主題>.md` | scope 根目錄下的 `docs/` | 組裝起來的整體交付什麼——一項業務需求、一段架構說明、一條端到端的 data flow |
-| `sd-<功能>.md` | 與它所描述的程式碼放在一起 | 單一模組：它的職責、邊界與注意事項 |
-| `sd-<功能>-plan.md` | 與既有設計文件放在一起 | 預計日後執行的暫存工作，每份檔案可有多筆以 `---` 分隔的條目；不在文件圖中，各筆條目交付後個別刪除 |
-| `sd-<功能>-perf.md` | 與它所量測的程式碼放在一起 | 最近三次的效能量測結果，每筆釘在一個 commit 上 |
+| `bd-atlas-<主題>.md` | scope 根目錄下的 `docs/`，或其中以父層 atlas 命名的資料夾 | 由其他組裝文件組成的組裝：它們之間的關係，以及它們之間成立的事 |
+| `bd-map-<主題>.md` | scope 根目錄下的 `docs/`，或其中以所屬 atlas 命名的資料夾 | 由模組組成的組裝：組裝起來的整體交付什麼，例如一項業務需求、一段架構說明、一條端到端的 data flow |
+| `sd-branch-<功能>.md` | 與它所描述的程式碼放在一起 | 由子模組組成的抽象概念：子模組如何組裝成它 |
+| `sd-leaf-<功能>.md` | 與它所描述的程式碼放在一起 | 單一模組：它的職責、邊界與注意事項 |
+| `sd-branch-<功能>-plan.md`<br/>`sd-leaf-<功能>-plan.md` | 與去掉 `-plan` 後同名的設計文件放在一起 | 預計日後執行的暫存工作，每份檔案可有多筆以 `---` 分隔的條目；不在文件圖中，各筆條目交付後個別刪除 |
+| `sd-branch-<功能>-perf.md`<br/>`sd-leaf-<功能>-perf.md` | 與它所量測的程式碼放在一起，也就是去掉 `-perf` 後同名的設計文件旁邊 | 最近三次的效能量測結果，每筆釘在一個 commit 上 |
 | `docs/code-mereology.json` | Repository 根目錄 | 全庫共用的 tag 表與文件掃描排除目錄 |
 
-monorepo 採用同一模型的巢狀結構：repository 根目錄一個 `docs/` 說明各 submodule 如何組裝，每個 submodule 根目錄再各有一個說明自己內部。
+- `bd-` 或 `sd-` 檔名的第二段是文件的角色，所以從檔案清單就看得出每份文件裝的是什麼。角色由文件的組成決定，檔名與組成不符時 [list-relations.mjs](scripts/list-relations.mjs) 會報錯。
+- monorepo 採用同一模型的巢狀結構：
+    - repository 根目錄 `docs/` 中的 atlas 說明各 submodule 如何組裝。
+    - 每個 submodule 根目錄的 `docs/` 說明自己的內部。
+- 同一個 `docs/` 之內也可以巢狀：atlas 把模組分組，每組寫成一份子組裝文件，例如每層一份。
+    - Atlas 說明各組之間的關係。
+    - 每份子層說明自己那一組的內部。
+    - `docs/bd-atlas-web.md` 的子層可以放進 `docs/bd-atlas-web/`。該資料夾只放 atlas 的 `parts` 直接連到的 `bd`，不含子資料夾。沒有被任何 atlas 連到的 map 直接放在 `docs/`。
 
 [返回開頭](#快速導覽)
 
@@ -114,23 +172,17 @@ monorepo 採用同一模型的巢狀結構：repository 根目錄一個 `docs/` 
 
 ## 值得知道的決策
 
-以下是第一次讀規則時最可能感到意外的幾個選擇。
-
-**凍結後的範例只存在於測試。** 延後的條目可以先帶著提案用的暫時範例，但 Phase 2 必須重新驗證，並把確認後的案例寫成失敗測試。該筆條目隨後會被刪除，不會留下第二個真相來源。
-
-**延後 plan 是意圖，不是規格。** 它可以不被任何文件連結，等到使用者選擇執行。執行時仍必須通過正常的設計與測試 gate；工作與設計文件一致後，該筆條目就刪除。
-
-**plan 的每筆條目先寫為什麼，才寫要做什麼。** 設計文件交付後仍會不斷收到新的變更需求，因此一份 plan 檔案可能裝著好幾筆在不同時間點記下、以 `---` 分隔的條目。每筆條目開頭都要寫促成它的需求——單看 delta，等到當時的情境被遺忘後，後續讀者無從判斷它是否還值得執行。
-
-**設計文件上限 300 行，圖不計入。** 超過就代表這個模組承載太多，唯一容許的反應是把它切開——為了塞進上限而壓縮敘述是明文禁止的。
-
-**由使用者刪減測試，而不是勾選清單。** 判斷具體的 input 與 output 比判斷對它們的抽象描述更容易，因此拿來檢視的是測試本身，而不是一份逐項打勾的案例清單。
-
-**每個測試檔都在檔頭註解寫出自己所屬的設計文件。** 靠「文件就放在程式碼旁邊」來推斷擁有者，一路可行到某個資料夾多出第二份設計文件為止，然後它就無聲失效。
-
-- **既有模組是一次補一個能力面。** 新功能依賴沒有設計文件的既有模組時，先寫一份只涵蓋所需能力的 partial leaf。Phase 2 只能使用已涵蓋的能力。最後一個能力寫完時，移除標記並將文件接回主題。
-- **文件關係宣告在標頭。** `parts` 記錄組成，`depends` 記錄所需能力或其他主題交付的結果。每個連結附上理由，幫助讀者判斷要開啟哪些文件。
-- **Tag 沿組成傳遞。** 主題宣告的 tag 適用於其下層文件。透過繼承，查詢能找到相關模組，而每個模組可省略重複的 tag 宣告。
+- **凍結後的範例只存在於測試。** 延後的條目可以先帶著提案用的暫時範例，但 Phase 2 必須重新驗證，並把確認後的案例寫成失敗測試。該筆條目隨後會被刪除，不會留下第二個真相來源。
+- **延後 plan 是意圖，不是規格。** 它可以不被任何文件連結，等到使用者選擇執行。執行時仍必須通過正常的設計與測試 gate；工作與設計文件一致後，該筆條目就刪除。
+- **plan 的每筆條目先寫為什麼，才寫要做什麼。** 設計文件交付後仍會不斷收到新的變更需求，因此一份 plan 檔案可能裝著好幾筆在不同時間點記下、以 `---` 分隔的條目。每筆條目開頭都要寫促成它的需求——單看 delta，等到當時的情境被遺忘後，後續讀者無從判斷它是否還值得執行。
+- **設計文件上限 300 行，圖不計入。** 超過就代表這個模組職責過重，唯一處理方式是切分更小的模組，嚴禁為了符合上限而壓縮模組資訊。
+- **由使用者刪減測試，而不是勾選清單。** 判斷具體的 input 與 output 比判斷對它們的抽象描述更容易，因此拿來檢視的是測試本身，而不是一份逐項打勾的案例清單。
+- **每個測試檔都在檔頭註解寫出自己所屬的設計文件。** 若沒有這行註解時，同個資料夾有第二份設計文件就會無法判斷所屬的設計模組。
+- **既有模組是一次補一個能力面。** 新功能依賴沒有設計文件的既有模組時，先寫一份只涵蓋所需能力的 `partial leaf`，並以標記列出已寫的能力。Phase 2 只能為已寫進文件的能力寫測試；需要其他能力時，先回到 Phase 1 把它補進文件。模組的所有能力都寫完後，移除標記，它就成為一般的 leaf，並由一份 map 的 `parts` 連到它。
+- **檔名寫出角色。** 每份文件是 atlas、map、branch 或 leaf，檔名寫明是哪一種。角色改變時，例如 leaf 被切分成 branch，必須改檔名，並在同一次變更中更新每一處對舊檔名的引用。
+- **文件關係宣告在標頭。** `parts` 記錄文件的主題由哪些模組組成。`depends` 記錄需要外部提供什麼功能。每個連結附上理由，幫助讀者判斷要開啟哪些文件。
+- **文件關係沒有循環相依。** `parts` 與 `depends` 都嚴禁成環。出現環代表有一份共用契約該被抽出來，或某項職責放錯了邊界，[list-relations.mjs](scripts/list-relations.mjs) 會把環報成錯誤。
+- **Tag 沿組成傳遞。** 主題宣告的 tag 會透過繼承傳遞給下層，每個模組就可省略重複的 tag 宣告。透過查詢就能一次找到所有相關模組。
 
 [返回開頭](#快速導覽)
 
@@ -138,16 +190,16 @@ monorepo 採用同一模型的巢狀結構：repository 根目錄一個 `docs/` 
 
 ## 規則放在哪裡
 
-本檔案是概覽。agent 實際遵循的規則在 [SKILL_ch.md](SKILL_ch.md) 以及它路由過去的各階段 reference：
-
-- [Phase 1 — 模組化設計](references/phase1-design_ch.md)
-- [Phase 2 — SBE 落成失敗測試](references/phase2-sbe_ch.md)
-- [Phase 3 — 實作](references/phase3-tdd_ch.md)
-- [Phase 4 — 效能驗證](references/phase4-benchmark_ch.md)
-
-- [count-lines.mjs](scripts/count-lines.mjs) 檢查行數上限。
-- [list-planned.mjs](scripts/list-planned.mjs) 找出目標尚未存在的連結。
-- [list-plans.mjs](scripts/list-plans.mjs) 找出延後變更計畫。
-- [list-relations.mjs](scripts/list-relations.mjs) 驗證文件關係圖，並查詢關係與 tag。
+- 本檔案是概覽。
+- agent 實際遵循的規則在 [SKILL_ch.md](SKILL_ch.md) 以及它路由過去的各階段 reference：
+    - [Phase 1 — 模組化設計](references/phase1-design_ch.md)
+    - [Phase 2 — SBE 落成失敗測試](references/phase2-sbe_ch.md)
+    - [Phase 3 — 實作](references/phase3-tdd_ch.md)
+    - [Phase 4 — 效能驗證](references/phase4-benchmark_ch.md)
+- 隨附的腳本：
+    - [count-lines.mjs](scripts/count-lines.mjs) 檢查行數上限。
+    - [list-planned.mjs](scripts/list-planned.mjs) 找出目標尚未存在的連結。
+    - [list-plans.mjs](scripts/list-plans.mjs) 找出延後變更計畫。
+    - [list-relations.mjs](scripts/list-relations.mjs) 驗證文件關係圖，並查詢關係與 tag。
 
 [返回開頭](#快速導覽)
