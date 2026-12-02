@@ -74,36 +74,72 @@ flowchart TD
 - Readers enter through a topic and descend into components.
 
 ```mermaid
+---
+config:
+  flowchart:
+    wrappingWidth: 320
+---
 flowchart TD
+    accTitle: Document model
+    accDescr: The parts and depends relations each of the four document roles can have, and the interface link from a leaf to code.
     subgraph TopicLayer["Topic layer — under docs/"]
-        RootBd["bd-atlas-checkout.md — atlas"]
-        SubBd["bd-map-payment.md — map"]
+        Atlas["bd-atlas-checkout.md"]
+        MapPayment["bd-map-payment.md"]
+        MapOrder["bd-map-order.md"]
+        MapMember["bd-map-member.md"]
     end
 
     subgraph ModuleLayer["Module layer — beside the code"]
-        Branch["sd-branch-payment.md — branch"]
-        Charge["sd-leaf-charge.md — leaf"]
-        Risk["sd-leaf-risk.md — leaf"]
+        BranchOrder["sd-branch-order.md"]
+        Cart["sd-leaf-cart.md"]
+        BranchPayment["sd-branch-payment.md"]
+        Charge["sd-leaf-charge.md"]
+        Refund["sd-leaf-refund.md"]
+        Risk["sd-leaf-risk.md"]
+        Ledger["sd-leaf-ledger.md<br/>partial leaf"]
         Code["charge.go"]
     end
 
-    RootBd --> SubBd
-    SubBd --> Branch
-    Branch --> Charge
-    Branch --> Risk
-    Charge --> Code
-    Charge -.->|"depends on"| Risk
+    Atlas -->|"parts"| MapPayment
+    Atlas -->|"parts"| MapOrder
+    Atlas -.->|"depends"| MapMember
+    MapOrder -.->|"depends"| MapPayment
+    MapOrder --->|"parts"| BranchOrder
+    MapPayment -->|"parts"| BranchPayment
+    MapPayment -->|"parts"| Risk
+    BranchOrder -->|"parts"| Cart
+    BranchOrder -.->|"depends"| BranchPayment
+    BranchPayment -->|"parts"| Charge
+    BranchPayment -->|"parts"| Refund
+    BranchPayment -.->|"depends"| Risk
+    Refund -.->|"depends"| Charge
+    Charge -.->|"depends"| Ledger
+    Charge ==>|"interface link"| Code
 
     classDef topic stroke:#1f6feb,stroke-width:2px
     classDef module stroke:#2ea043,stroke-width:2px
+    classDef partial stroke:#2ea043,stroke-width:2px,stroke-dasharray:6 3
     classDef code stroke:#797979,stroke-width:2px,stroke-dasharray:4 2
-    class RootBd,SubBd topic
-    class Branch,Charge,Risk module
+    class Atlas,MapOrder,MapPayment,MapMember topic
+    class BranchOrder,Cart,BranchPayment,Charge,Refund,Risk module
+    class Ledger partial
     class Code code
 ```
 
-- Solid arrows between documents are composition. The dashed arrow is a dependency. `sd-leaf-charge.md` stays a leaf because it needs risk checking as a capability.
-- The arrow from a leaf to code is an interface link in the body. [list-relations.mjs](scripts/list-relations.mjs) follows the links between documents in their headers. Phase 3 uses it in reverse to find affected parents and dependents.
+- Solid arrows are `parts` and dashed arrows are `depends`; both are declared in a document's header. The thick arrow is an interface link from the body of a leaf to code, and is not a document relation.
+- The diagram shows every relation each role can have:
+
+| Role | `parts` link to | `depends` link to | Example in the diagram |
+|------|-----------------|-------------------|------------------------|
+| atlas | `bd`, atlas or map | `bd` | `bd-atlas-checkout.md` is made of the payment and order topics, and needs the outcome of the member topic |
+| map | `sd`, branch or leaf | `bd` | `bd-map-payment.md` links to one branch and one leaf; `bd-map-order.md` needs the outcome of the payment topic |
+| branch | `sd`, branch or leaf | `sd`, branch or leaf | `sd-branch-payment.md` is made of charge and refund, and needs risk checking; `sd-branch-order.md` needs the whole payment concept |
+| leaf | none | leaf | `sd-leaf-refund.md` needs the capability of charge |
+| partial leaf | none | none | `sd-leaf-ledger.md` entered because `sd-leaf-charge.md` depends on it, and no map links to it yet |
+
+- `sd-leaf-risk.md` has low cohesion with the other payment modules, so it stays outside `sd-branch-payment.md`: the branch depends on it, and the map links to it directly.
+- Neither `parts` nor `depends` forms a cycle.
+- [list-relations.mjs](scripts/list-relations.mjs) follows the links between documents in their headers. Phase 3 uses it in reverse to find affected parents and dependents.
 
 [Back to top](#quick-navigation)
 

@@ -74,36 +74,72 @@ flowchart TD
 - 讀者從主題進入，再往下走到組件。
 
 ```mermaid
+---
+config:
+  flowchart:
+    wrappingWidth: 320
+---
 flowchart TD
+    accTitle: 文件模型
+    accDescr: 四種角色的文件之間可以有的 parts 與 depends 關係，以及 leaf 連到程式碼的介面連結。
     subgraph TopicLayer["主題層 — 放在 docs/"]
-        RootBd["bd-atlas-checkout.md — atlas"]
-        SubBd["bd-map-payment.md — map"]
+        Atlas["bd-atlas-checkout.md"]
+        MapPayment["bd-map-payment.md"]
+        MapOrder["bd-map-order.md"]
+        MapMember["bd-map-member.md"]
     end
 
     subgraph ModuleLayer["模組層 — 放在程式旁邊"]
-        Branch["sd-branch-payment.md — branch"]
-        Charge["sd-leaf-charge.md — leaf"]
-        Risk["sd-leaf-risk.md — leaf"]
+        BranchOrder["sd-branch-order.md"]
+        Cart["sd-leaf-cart.md"]
+        BranchPayment["sd-branch-payment.md"]
+        Charge["sd-leaf-charge.md"]
+        Refund["sd-leaf-refund.md"]
+        Risk["sd-leaf-risk.md"]
+        Ledger["sd-leaf-ledger.md<br/>partial leaf"]
         Code["charge.go"]
     end
 
-    RootBd --> SubBd
-    SubBd --> Branch
-    Branch --> Charge
-    Branch --> Risk
-    Charge --> Code
-    Charge -.->|"依賴"| Risk
+    Atlas -->|"parts"| MapPayment
+    Atlas -->|"parts"| MapOrder
+    Atlas -.->|"depends"| MapMember
+    MapOrder -.->|"depends"| MapPayment
+    MapOrder --->|"parts"| BranchOrder
+    MapPayment -->|"parts"| BranchPayment
+    MapPayment -->|"parts"| Risk
+    BranchOrder -->|"parts"| Cart
+    BranchOrder -.->|"depends"| BranchPayment
+    BranchPayment -->|"parts"| Charge
+    BranchPayment -->|"parts"| Refund
+    BranchPayment -.->|"depends"| Risk
+    Refund -.->|"depends"| Charge
+    Charge -.->|"depends"| Ledger
+    Charge ==>|"介面連結"| Code
 
     classDef topic stroke:#1f6feb,stroke-width:2px
     classDef module stroke:#2ea043,stroke-width:2px
+    classDef partial stroke:#2ea043,stroke-width:2px,stroke-dasharray:6 3
     classDef code stroke:#797979,stroke-width:2px,stroke-dasharray:4 2
-    class RootBd,SubBd topic
-    class Branch,Charge,Risk module
+    class Atlas,MapOrder,MapPayment,MapMember topic
+    class BranchOrder,Cart,BranchPayment,Charge,Refund,Risk module
+    class Ledger partial
     class Code code
 ```
 
-- 文件間的實線箭頭表示組成，虛線箭頭表示依賴。`sd-leaf-charge.md` 需要風險檢查模組提供能力，因此仍是 leaf。
-- Leaf 指向程式碼的箭頭是正文中的介面連結。[list-relations.mjs](scripts/list-relations.mjs) 走訪標頭中的文件連結。Phase 3 用它反向找出受影響的上層與依賴者。
+- 實線箭頭是 `parts`，虛線箭頭是 `depends`，兩者都宣告在文件的標頭。粗箭頭是 leaf 正文中連到程式碼的介面連結，不屬於文件關係。
+- 圖中畫出每種角色可以有的關係：
+
+| 角色 | `parts` 連到 | `depends` 連到 | 圖中的例子 |
+|------|--------------|----------------|------------|
+| atlas | `bd`，atlas 或 map | `bd` | `bd-atlas-checkout.md` 由付款與訂單兩個主題組成，並需要會員主題交付的結果 |
+| map | `sd`，branch 或 leaf | `bd` | `bd-map-payment.md` 連到一份 branch 與一份 leaf；`bd-map-order.md` 需要付款主題交付的結果 |
+| branch | `sd`，branch 或 leaf | `sd`，branch 或 leaf | `sd-branch-payment.md` 由扣款與退款組成，並需要風險檢查；`sd-branch-order.md` 需要整個付款概念 |
+| leaf | 沒有 | leaf | `sd-leaf-refund.md` 需要扣款的能力 |
+| partial leaf | 沒有 | 沒有 | `sd-leaf-ledger.md` 因為 `sd-leaf-charge.md` 依賴它而進場，還沒有 map 連到它 |
+
+- `sd-leaf-risk.md` 與付款的其他模組內聚力低，所以留在 `sd-branch-payment.md` 之外：branch 依賴它，map 直接連到它。
+- `parts` 與 `depends` 都沒有循環相依。
+- [list-relations.mjs](scripts/list-relations.mjs) 走訪標頭中的文件連結。Phase 3 用它反向找出受影響的上層與依賴者。
 
 [返回開頭](#快速導覽)
 
