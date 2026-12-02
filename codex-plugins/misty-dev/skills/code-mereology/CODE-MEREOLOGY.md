@@ -150,7 +150,7 @@ flowchart TD
 | Name | Lives | Subject |
 |------|-------|---------|
 | `bd-atlas-<topic>.md` | `docs/` at a scope root | An assembly made of other assemblies: how they relate and what holds between them |
-| `bd-map-<topic>.md` | `docs/` at a scope root | An assembly made of modules: what the assembled whole delivers, e.g. a business requirement, an architectural account, an end-to-end data flow |
+| `bd-map-<topic>.md` | `docs/` at a scope root, or the folder in it named after its atlas | An assembly made of modules: what the assembled whole delivers, e.g. a business requirement, an architectural account, an end-to-end data flow |
 | `sd-branch-<feature>.md` | Beside the code it describes | An abstract concept made of sub-modules: how they compose into it |
 | `sd-leaf-<feature>.md` | Beside the code it describes | One module: its responsibility, boundary, and caveats |
 | `sd-branch-<feature>-plan.md`<br/>`sd-leaf-<feature>-plan.md` | Beside the design document that has the same name without `-plan` | Temporary work intended for later, one or more `---`-separated entries per file; outside the document graph, each entry deleted after its delivery |
@@ -164,6 +164,7 @@ flowchart TD
 - One `docs/` may nest it too: an atlas groups the modules into child assemblies, e.g. one per layer.
     - The atlas says how the groups relate.
     - Each child says what its group holds.
+    - The children MAY go into a folder named after that atlas, e.g. the children of `docs/bd-atlas-web.md` go into `docs/bd-atlas-web/`; a map that no atlas links to stays directly in `docs/`.
 
 [Back to top](#quick-navigation)
 

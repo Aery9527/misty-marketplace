@@ -1,4 +1,4 @@
-// 驗證文件的角色、組成與依賴圖沒有環，計算可確定的 tag 繼承，依查詢產生輸出列。
+// 驗證文件的角色、atlas 資料夾的內容、組成與依賴圖沒有環，計算可確定的 tag 繼承，依查詢產生輸出列。
 
 import { compareWithoutCase } from './find-files.mjs';
 import { roleOf } from './relation-documents.mjs';
@@ -124,6 +124,20 @@ function checkRoles(nodes, report) {
   }
 }
 
+/** 驗證 `docs/` 之下 atlas 資料夾中的每份文件都是組裝文件，且是與資料夾同名的 atlas 的組成。 */
+function checkAtlasFolders(nodes, report) {
+  for (const node of nodes.values()) {
+    const segments = node.document.file.split('/');
+    // `docs/` 以外的同名資料夾是程式碼的資料夾，不是 atlas 資料夾。
+    if (roleOf(segments.at(-2) + '.md') !== 'atlas' || !segments.slice(0, -2).includes('docs')) continue;
+    const atlas = segments.slice(0, -1).join('/') + '.md';
+    const isPart = node.incoming.some(edge => edge.kind === 'parts' && edge.source === atlas);
+    if (!segments.at(-1).startsWith('bd-') || !isPart) {
+      report(node.document.file, 'a document in an atlas folder must be an assembly that is a part of ' + atlas);
+    }
+  }
+}
+
 /** 由每份組裝文件走訪組成，並驗證只靠依賴加入的 partial leaf。 */
 function checkReachability(nodes, report) {
   const queue = [...nodes.values()].filter(node => fileName(node.document.file).startsWith('bd-'));
@@ -233,6 +247,7 @@ export function buildRelationGraph(documents, settings, report) {
   const ordered = [...documents.values()].sort((left, right) => comparePaths(left.file, right.file));
   const graph = indexDocuments(ordered, settings, report);
   checkRoles(graph, report);
+  checkAtlasFolders(graph, report);
   checkReachability(graph, report);
   inheritTags(graph, report);
   checkCycles(new Set(graph.values()), 'depends', report);

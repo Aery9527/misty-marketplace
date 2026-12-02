@@ -971,3 +971,34 @@ test('list-relations 略過巢狀程式碼並保留列表、引用和後續正�
     }
   });
 });
+
+test('list-relations 驗證 atlas 資料夾中的文件都是該 atlas 的組成', () => {
+  withDirectory(directory => {
+    const stray = 'a document in an atlas folder must be an assembly that is a part of ';
+    write(directory, 'docs/bd-atlas-system.md', relationDocument({ parts: ['[後端](bd-atlas-system/bd-map-backend.md): 一組'] }));
+    write(directory, 'docs/bd-atlas-system/bd-map-backend.md', relationDocument({ parts: ['[讀取](../../sd-leaf-reader.md): 組成'] }));
+    write(directory, 'docs/bd-map-other.md', relationDocument({ parts: ['[快取](../packages/bd-atlas-cache/sd-leaf-cache.md): 組成'] }));
+    write(directory, 'sd-leaf-reader.md', relationDocument());
+    write(directory, 'packages/bd-atlas-cache/sd-leaf-cache.md', relationDocument());
+    assert.deepEqual(relations(directory, ['-a', 'docs/bd-atlas-system.md', '-f', 'c']), {
+      status: 0, stderr: '', stdout: 'docs/bd-atlas-system.md\tparts\tdocs/bd-atlas-system/bd-map-backend.md\t一組\n',
+    });
+    const cases = {
+      'docs/bd-atlas-system/bd-map-stray.md': 'docs/bd-atlas-system.md',
+      'docs/bd-atlas-missing/bd-map-lost.md': 'docs/bd-atlas-missing.md',
+    };
+    for (const [file, atlas] of Object.entries(cases)) {
+      const target = write(directory, file, relationDocument());
+      const result = relations(directory);
+      assert.equal(result.status, 1, file);
+      assert.equal(result.stderr, 'ERROR ' + file + ': ' + stray + atlas + '\n');
+      fs.unlinkSync(target);
+    }
+    const misplaced = 'docs/bd-atlas-system/sd-leaf-misplaced.md';
+    write(directory, misplaced, relationDocument());
+    write(directory, 'docs/bd-map-other.md', relationDocument({ parts: [
+      '[快取](../packages/bd-atlas-cache/sd-leaf-cache.md): 組成', '[誤放](bd-atlas-system/sd-leaf-misplaced.md): 組成',
+    ] }));
+    assert.equal(relations(directory).stderr, 'ERROR ' + misplaced + ': ' + stray + 'docs/bd-atlas-system.md\n');
+  });
+});
