@@ -24,7 +24,7 @@ Design documents define module boundaries and behavior; implementation detail li
 - [Phase 4 — Performance Verification](references/phase4-benchmark.md): load when a feature is already implemented and the task measures throughput, latency, or resource cost.
 - Otherwise the task is a feature or module change with no confirmed artifact yet to build on, so load [Phase 1 — Modular Design](references/phase1-design.md). Match the four bullets above first; this one only catches what none of them did.
 - Each of the four phases is independently loadable. MUST load only the phase the current task needs, and MUST NOT load a phase reference it does not.
-- The five phase bullets above are the only phase-reference load decision, and they MUST be matched in order. Every reference states the artifacts it produces, and the phases that depend on earlier output also state the state they must verify before starting, so any single phase is executable from a cold load.
+- The four bullets for Phase 1 to Phase 4, together with the "Otherwise" bullet, are the only phase-reference load decision, and they MUST be matched in order. Every reference states the artifacts it produces, and the phases that depend on earlier output also state the state they must verify before starting, so any single phase is executable from a cold load.
 
 ## Document Model
 
