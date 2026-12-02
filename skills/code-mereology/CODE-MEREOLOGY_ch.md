@@ -60,7 +60,7 @@ flowchart TD
 - 兩條實線箭頭是使用者的 gate，agent 嚴禁靠自己的判斷跨過它們：
     - 使用者必須確認每一份文件，才能往下打開它的模組。
     - 使用者必須確認那組失敗的測試，才能寫下第一行實作。
-- Phase 2 與 Phase 3 是每個 leaf 模組各跑一輪，而不是整棵樹跑一輪。
+- Phase 2 與 Phase 3 是每個 leaf 模組各跑一輪。
 
 [返回開頭](#快速導覽)
 
@@ -83,16 +83,16 @@ flowchart TD
     accTitle: 文件模型
     accDescr: 四種角色的文件之間可以有的 parts 與 depends 關係，以及 leaf 連到程式碼的介面連結。
     subgraph TopicLayer["主題層 — 放在 docs/"]
-        Atlas["bd-atlas-checkout.md"]
-        MapPayment["bd-map-payment.md"]
-        MapOrder["bd-map-order.md"]
-        MapMember["bd-map-member.md"]
+        Forest["bd-forest-checkout.md"]
+        TreePayment["bd-tree-payment.md"]
+        TreeOrder["bd-tree-order.md"]
+        TreeMember["bd-tree-member.md"]
     end
 
     subgraph ModuleLayer["模組層 — 放在程式旁邊"]
-        BranchOrder["sd-branch-order.md"]
+        BoughOrder["sd-bough-order.md"]
         Cart["sd-leaf-cart.md"]
-        BranchPayment["sd-branch-payment.md"]
+        BoughPayment["sd-bough-payment.md"]
         Charge["sd-leaf-charge.md"]
         Refund["sd-leaf-refund.md"]
         Risk["sd-leaf-risk.md"]
@@ -100,18 +100,19 @@ flowchart TD
         Code["charge.go"]
     end
 
-    Atlas -->|"parts"| MapPayment
-    Atlas -->|"parts"| MapOrder
-    Atlas -.->|"depends"| MapMember
-    MapOrder -.->|"depends"| MapPayment
-    MapOrder --->|"parts"| BranchOrder
-    MapPayment -->|"parts"| BranchPayment
-    MapPayment -->|"parts"| Risk
-    BranchOrder -->|"parts"| Cart
-    BranchOrder -.->|"depends"| BranchPayment
-    BranchPayment -->|"parts"| Charge
-    BranchPayment -->|"parts"| Refund
-    BranchPayment -.->|"depends"| Risk
+    Forest -->|"parts"| TreePayment
+    Forest -->|"parts"| TreeOrder
+    Forest -.->|"depends"| TreeMember
+    TreeOrder -.->|"depends"| TreePayment
+    TreeOrder --->|"parts"| BoughOrder
+    TreePayment -->|"parts"| BoughPayment
+    TreePayment -->|"parts"| Risk
+    TreeMember -->|"parts"| Risk
+    BoughOrder -->|"parts"| Cart
+    BoughOrder -.->|"depends"| BoughPayment
+    BoughPayment -->|"parts"| Charge
+    BoughPayment -->|"parts"| Refund
+    BoughPayment -.->|"depends"| Risk
     Refund -.->|"depends"| Charge
     Charge -.->|"depends"| Ledger
     Charge ==>|"介面連結"| Code
@@ -120,8 +121,8 @@ flowchart TD
     classDef module stroke:#2ea043,stroke-width:2px
     classDef partial stroke:#2ea043,stroke-width:2px,stroke-dasharray:6 3
     classDef code stroke:#797979,stroke-width:2px,stroke-dasharray:4 2
-    class Atlas,MapOrder,MapPayment,MapMember topic
-    class BranchOrder,Cart,BranchPayment,Charge,Refund,Risk module
+    class Forest,TreeOrder,TreePayment,TreeMember topic
+    class BoughOrder,Cart,BoughPayment,Charge,Refund,Risk module
     class Ledger partial
     class Code code
 ```
@@ -131,13 +132,13 @@ flowchart TD
 
 | 角色 | `parts` 連到 | `depends` 連到 | 圖中的例子 |
 |------|--------------|----------------|------------|
-| atlas | `bd`，atlas 或 map | `bd` | `bd-atlas-checkout.md` 由付款與訂單兩個主題組成，並需要會員主題交付的結果 |
-| map | `sd`，branch 或 leaf | `bd` | `bd-map-payment.md` 連到一份 branch 與一份 leaf；`bd-map-order.md` 需要付款主題交付的結果 |
-| branch | `sd`，branch 或 leaf | `sd`，branch 或 leaf | `sd-branch-payment.md` 由扣款與退款組成，並需要風險檢查；`sd-branch-order.md` 需要整個付款概念 |
+| forest | `bd`，forest 或 tree | `bd` | `bd-forest-checkout.md` 由付款與訂單兩個主題組成，並需要會員主題交付的結果 |
+| tree | `sd`，bough 或 leaf | `bd` | `bd-tree-payment.md` 連到一份 bough 與一份 leaf；`bd-tree-order.md` 需要付款主題交付的結果 |
+| bough | `sd`，bough 或 leaf | `sd`，bough 或 leaf | `sd-bough-payment.md` 由扣款與退款組成，並需要風險檢查；`sd-bough-order.md` 需要整個付款概念 |
 | leaf | 沒有 | leaf | `sd-leaf-refund.md` 需要扣款的能力 |
-| partial leaf | 沒有 | 沒有 | `sd-leaf-ledger.md` 因為 `sd-leaf-charge.md` 依賴它而進場，還沒有 map 連到它 |
+| partial leaf | 沒有 | 沒有 | `sd-leaf-ledger.md` 因為 `sd-leaf-charge.md` 依賴它而進場，還沒有 tree 連到它 |
 
-- `sd-leaf-risk.md` 與付款的其他模組內聚力低，所以留在 `sd-branch-payment.md` 之外：branch 依賴它，map 直接連到它。
+- `sd-leaf-risk.md` 與付款的其他模組內聚力低，所以留在 `sd-bough-payment.md` 之外。付款與會員主題的 tree 都透過 `parts` 連到它。付款的 bough 則在自己的 `depends` 宣告需要風險檢查。
 - `parts` 與 `depends` 都沒有循環相依。
 - [list-relations.mjs](scripts/list-relations.mjs) 走訪標頭中的文件連結。Phase 3 用它反向找出受影響的上層與依賴者。
 
@@ -149,22 +150,22 @@ flowchart TD
 
 | 檔名 | 位置 | 主題 |
 |------|------|------|
-| `bd-atlas-<主題>.md` | scope 根目錄下的 `docs/`，或其中以父層 atlas 命名的資料夾 | 由其他組裝文件組成的組裝：它們之間的關係，以及它們之間成立的事 |
-| `bd-map-<主題>.md` | scope 根目錄下的 `docs/`，或其中以所屬 atlas 命名的資料夾 | 由模組組成的組裝：組裝起來的整體交付什麼，例如一項業務需求、一段架構說明、一條端到端的 data flow |
-| `sd-branch-<功能>.md` | 與它所描述的程式碼放在一起 | 由子模組組成的抽象概念：子模組如何組裝成它 |
+| `bd-forest-<主題>.md` | scope 根目錄下的 `docs/`，或其中以父層 forest 命名的資料夾 | 由其他組裝文件組成的組裝：它們之間的關係，以及它們之間成立的事 |
+| `bd-tree-<主題>.md` | scope 根目錄下的 `docs/`，或其中以所屬 forest 命名的資料夾 | 由模組組成的組裝：組裝起來的整體交付什麼，例如一項業務需求、一段架構說明、一條端到端的 data flow |
+| `sd-bough-<功能>.md` | 與它所描述的程式碼放在一起 | 由子模組組成的抽象概念：子模組如何組裝成它 |
 | `sd-leaf-<功能>.md` | 與它所描述的程式碼放在一起 | 單一模組：它的職責、邊界與注意事項 |
-| `sd-branch-<功能>-plan.md`<br/>`sd-leaf-<功能>-plan.md` | 與去掉 `-plan` 後同名的設計文件放在一起 | 預計日後執行的暫存工作，每份檔案可有多筆以 `---` 分隔的條目；不在文件圖中，各筆條目交付後個別刪除 |
-| `sd-branch-<功能>-perf.md`<br/>`sd-leaf-<功能>-perf.md` | 與它所量測的程式碼放在一起，也就是去掉 `-perf` 後同名的設計文件旁邊 | 最近三次的效能量測結果，每筆釘在一個 commit 上 |
+| `sd-bough-<功能>-plan.md`<br/>`sd-leaf-<功能>-plan.md` | 與去掉 `-plan` 後同名的設計文件放在一起 | 預計日後執行的暫存工作，每份檔案可有多筆以 `---` 分隔的條目；不在文件圖中，各筆條目交付後個別刪除 |
+| `sd-bough-<功能>-perf.md`<br/>`sd-leaf-<功能>-perf.md` | 與它所量測的程式碼放在一起，也就是去掉 `-perf` 後同名的設計文件旁邊 | 最近三次的效能量測結果，每筆釘在一個 commit 上 |
 | `docs/code-mereology.json` | Repository 根目錄 | 全庫共用的 tag 表與文件掃描排除目錄 |
 
 - `bd-` 或 `sd-` 檔名的第二段是文件的角色，所以從檔案清單就看得出每份文件裝的是什麼。角色由文件的組成決定，檔名與組成不符時 [list-relations.mjs](scripts/list-relations.mjs) 會報錯。
 - monorepo 採用同一模型的巢狀結構：
-    - repository 根目錄 `docs/` 中的 atlas 說明各 submodule 如何組裝。
+    - repository 根目錄 `docs/` 中的 forest 說明各 submodule 如何組裝。
     - 每個 submodule 根目錄的 `docs/` 說明自己的內部。
-- 同一個 `docs/` 之內也可以巢狀：atlas 把模組分組，每組寫成一份子組裝文件，例如每層一份。
-    - Atlas 說明各組之間的關係。
+- 同一個 `docs/` 之內也可以巢狀：forest 把模組分組，每組寫成一份子組裝文件，例如每層一份。
+    - Forest 說明各組之間的關係。
     - 每份子層說明自己那一組的內部。
-    - `docs/bd-atlas-web.md` 的子層可以放進 `docs/bd-atlas-web/`。該資料夾只放 atlas 的 `parts` 直接連到的 `bd`，不含子資料夾。沒有被任何 atlas 連到的 map 直接放在 `docs/`。
+    - `docs/bd-forest-web.md` 的子層可以放進 `docs/bd-forest-web/`。該資料夾只放 forest 的 `parts` 直接連到的 `bd`，不含子資料夾。沒有被任何 forest 連到的 tree 直接放在 `docs/`。
 
 [返回開頭](#快速導覽)
 
@@ -178,8 +179,8 @@ flowchart TD
 - **設計文件上限 300 行，圖不計入。** 超過就代表這個模組職責過重，唯一處理方式是切分更小的模組，嚴禁為了符合上限而壓縮模組資訊。
 - **由使用者刪減測試，而不是勾選清單。** 判斷具體的 input 與 output 比判斷對它們的抽象描述更容易，因此拿來檢視的是測試本身，而不是一份逐項打勾的案例清單。
 - **每個測試檔都在檔頭註解寫出自己所屬的設計文件。** 若沒有這行註解時，同個資料夾有第二份設計文件就會無法判斷所屬的設計模組。
-- **既有模組是一次補一個能力面。** 新功能依賴沒有設計文件的既有模組時，先寫一份只涵蓋所需能力的 `partial leaf`，並以標記列出已寫的能力。Phase 2 只能為已寫進文件的能力寫測試；需要其他能力時，先回到 Phase 1 把它補進文件。模組的所有能力都寫完後，移除標記，它就成為一般的 leaf，並由一份 map 的 `parts` 連到它。
-- **檔名寫出角色。** 每份文件是 atlas、map、branch 或 leaf，檔名寫明是哪一種。角色改變時，例如 leaf 被切分成 branch，必須改檔名，並在同一次變更中更新每一處對舊檔名的引用。
+- **既有模組是一次補一個能力面。** 新功能依賴沒有設計文件的既有模組時，先寫一份只涵蓋所需能力的 `partial leaf`，並以標記列出已寫的能力。Phase 2 只能為已寫進文件的能力寫測試；需要其他能力時，先回到 Phase 1 把它補進文件。模組的所有能力都寫完後，移除標記，它就成為一般的 leaf，並由一份 tree 的 `parts` 連到它。
+- **檔名寫出角色。** 每份文件是 forest、tree、bough 或 leaf，檔名寫明是哪一種。角色改變時，例如 leaf 被切分成 bough，必須改檔名，並在同一次變更中更新每一處對舊檔名的引用。
 - **文件關係宣告在標頭。** `parts` 記錄文件的主題由哪些模組組成。`depends` 記錄需要外部提供什麼功能。每個連結附上理由，幫助讀者判斷要開啟哪些文件。
 - **文件關係沒有循環相依。** `parts` 與 `depends` 都嚴禁成環。出現環代表有一份共用契約該被抽出來，或某項職責放錯了邊界，[list-relations.mjs](scripts/list-relations.mjs) 會把環報成錯誤。
 - **Tag 沿組成傳遞。** 主題宣告的 tag 會透過繼承傳遞給下層，每個模組就可省略重複的 tag 宣告。透過查詢就能一次找到所有相關模組。

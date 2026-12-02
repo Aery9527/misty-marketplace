@@ -137,29 +137,29 @@ function resolveTarget(source, edge, { root, excluded }) {
   return target;
 }
 
-/** 收集 `docs/` 之下 atlas 資料夾的所有直屬項目，以及對應的 atlas 路徑。 */
-function recordAtlasEntries(folder, entries, atlasEntries) {
+/** 收集 `docs/` 之下 forest 資料夾的所有直屬項目，以及對應的 forest 路徑。 */
+function recordForestEntries(folder, entries, forestEntries) {
   const segments = folder.split('/');
-  const atlasName = segments.at(-1) + '.md';
-  if (roleOf(atlasName) !== 'atlas' || !segments.slice(0, -1).includes('docs')) return;
+  const forestName = segments.at(-1) + '.md';
+  if (roleOf(forestName) !== 'forest' || !segments.slice(0, -1).includes('docs')) return;
   for (const entry of entries) {
-    atlasEntries.set(folder + '/' + entry.name, { atlas: folder + '.md', entry });
+    forestEntries.set(folder + '/' + entry.name, { forest: folder + '.md', entry });
   }
 }
 
-/** 從搜尋結果讀取設計文件和 atlas 資料夾項目，掃描或讀取失敗時記錄診斷。 */
+/** 從搜尋結果讀取設計文件和 forest 資料夾項目，掃描或讀取失敗時記錄診斷。 */
 function scanDocuments(root, excluded, report) {
   const documents = new Map();
-  const atlasEntries = new Map();
+  const forestEntries = new Map();
   let files;
   try {
     files = findFiles(root, DESIGN_NAME, {
       excluded,
-      inspectDirectory: (directory, entries) => recordAtlasEntries(toPosix(path.relative(root, directory)), entries, atlasEntries),
+      inspectDirectory: (directory, entries) => recordForestEntries(toPosix(path.relative(root, directory)), entries, forestEntries),
     });
   } catch (error) {
     report('.', error.message);
-    return { documents, atlasEntries };
+    return { documents, forestEntries };
   }
   for (const file of files) {
     const relative = toPosix(path.relative(root, file));
@@ -172,24 +172,24 @@ function scanDocuments(root, excluded, report) {
     const document = readRelationDocument(root, relative, report);
     if (document) documents.set(relative, document);
   }
-  return { documents, atlasEntries };
+  return { documents, forestEntries };
 }
 
-/** 禁止 atlas 資料夾包含子目錄，並核對每個檔案是否為其 atlas 直接連結的組裝文件。 */
-function checkAtlasEntries(atlasEntries, graph, report) {
-  for (const file of [...atlasEntries.keys()].sort()) {
-    const { atlas, entry } = atlasEntries.get(file);
+/** 禁止 forest 資料夾包含子目錄，並核對每個檔案是否為其 forest 直接連結的組裝文件。 */
+function checkForestEntries(forestEntries, graph, report) {
+  for (const file of [...forestEntries.keys()].sort()) {
+    const { forest, entry } = forestEntries.get(file);
     if (entry.isDirectory()) {
-      report(file, 'an atlas folder cannot contain subdirectories');
+      report(file, 'a forest folder cannot contain subdirectories');
       continue;
     }
     const isAssembly = entry.isFile() && entry.name.startsWith('bd-') && isDesignFile(entry.name);
     const node = graph.get(file);
     // 掃描失敗的組裝文件已有讀取或標頭診斷，無法從關係圖判定任何指向它的組成邊。
     if (isAssembly && !node) continue;
-    const isPart = node?.incoming.some(edge => edge.kind === 'parts' && edge.source === atlas);
+    const isPart = node?.incoming.some(edge => edge.kind === 'parts' && edge.source === forest);
     if (!isAssembly || !isPart) {
-      report(file, 'a document in an atlas folder must be an assembly that is a part of ' + atlas);
+      report(file, 'a document in a forest folder must be an assembly that is a part of ' + forest);
     }
   }
 }
@@ -227,10 +227,10 @@ export function main(args) {
     console.error('ERROR ' + error.message);
     return 2;
   }
-  const { documents, atlasEntries } = scanDocuments(query.root, config.excluded, report);
+  const { documents, forestEntries } = scanDocuments(query.root, config.excluded, report);
   const resolver = (file, edge) => resolveTarget(file, edge, { root: query.root, excluded: config.excluded });
   const graph = buildRelationGraph(documents, { ...config, resolveTarget: resolver }, report);
-  checkAtlasEntries(atlasEntries, graph, report);
+  checkForestEntries(forestEntries, graph, report);
   for (const row of queryRows(graph, query)) console.log(row.join('\t'));
   return Number(errors > 0);
 }

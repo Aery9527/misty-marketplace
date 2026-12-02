@@ -34,7 +34,7 @@ from these lookups. MUST NOT assume the tests alone convey the topology.
 6. Verify the leaf document's interface links still resolve to real symbols, and correct any that moved during refactoring.
 7. Check each relevant parent and dependent returned by the query.
     - For a parent, compare the documented relationships and data flow with what was built. Update its Mermaid when they differ.
-    - For a dependent leaf, verify the contract still holds and run its own tests. Correct a moved symbol's link. For a dependent branch, verify its concept still gets the capability it describes. For a dependent assembly, verify the topic still gets the outcome it describes.
+    - For a dependent leaf, verify the contract still holds and run its own tests. Correct a moved symbol's link. For a dependent bough, verify its concept still gets the capability it describes. For a dependent assembly, verify the topic still gets the outcome it describes.
     - If a contract no longer holds, MUST NOT edit the dependent to fit it. Restore compatibility or stop for the user to decide whether the dependent needs Phase 1.
     - If a document's outward relationships change, repeat `-a <document> -f pu <repository-root>` and check its parents and dependents. Apply the same failure rules and visited set. Follow each path independently.
 

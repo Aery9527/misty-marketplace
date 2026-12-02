@@ -32,6 +32,7 @@ description: >-
 - `bd` 文件透過主題引導讀者向下走到描述功能的 `sd` 文件，以此建構整個系統的脈絡。
 - 其他章節與 reference 以「組裝文件」稱 `bd`，以「設計文件」或「模組文件」稱 `sd`。
 - 每份文件擔任一種角色，由它的 `parts` 裝的是什麼決定，檔名的第二段寫出這個角色。角色改變時必須改檔名，見[角色變更](references/phase1-design_ch.md#角色變更)。
+- 森林意象用來命名組成圖中的角色。`tree` 可以直接連到 `leaf`，不同主題的 `tree` 也可以透過 `parts` 連到同一份模組文件。Forest 內的分組依[落點決策](references/phase1-design_ch.md#落點決策)處理。能力相依寫在 `depends`。
 - `bd`、`sd` 都以固定格式的標頭開頭，見[內容規則](#內容規則)。標頭的 `parts` 與 `depends` 可以填寫什麼，見[文件屬性](#文件屬性)。
 - 每份一般 `sd` 必須能從 `bd` 沿 `parts` 到達。`sd-*-plan.md` 與 `sd-*-perf.md` 旁檔不在此限。每份 partial leaf 必須有來自另一份文件的 `parts` 或 `depends`。規劃中的邊不算到達。
 - `parts` 與 `depends` 都嚴禁循環相依。
@@ -41,14 +42,14 @@ description: >-
 - 檔名規則：`bd-<角色>-<主題>.md`。(bd = Business Design) 主題名稱可以 `-plan` 或 `-perf` 結尾。
 - 核心功能：用主題描述系統交付了些什麼、各部分如何組合起來交付它。主題可以是一項業務需求、一段架構說明或一條端到端的 data flow。Mermaid 圖必須呈現結構角色及其關係規則。
 - 文件位置：皆放在 scope 根目錄下的 `docs/` 中，例如 repository 根目錄或 monorepo 中的 submodule 根目錄。
-    - 直接放在 `docs/` 的 `atlas` 可以將子 `bd` 放進同層資料夾，名稱取自 `atlas` 檔名去掉 `.md`。例如 `docs/bd-atlas-web.md` 的子 `bd` 可以放在 `docs/bd-atlas-web/`。
-    - Atlas 資料夾只能放該 atlas 的 `parts` 直接連到的 `bd` 一般檔案。嚴禁放入子資料夾，空資料夾和排除掃描的資料夾也在此限。
-    - 沒有被任何 `atlas` 連到的 `map` 直接放在 `docs/`。
+    - 直接放在 `docs/` 的 `forest` 可以將子 `bd` 放進同層資料夾，名稱取自 `forest` 檔名去掉 `.md`。例如 `docs/bd-forest-web.md` 的子 `bd` 可以放在 `docs/bd-forest-web/`。
+    - Forest 資料夾只能放該 forest 的 `parts` 直接連到的 `bd` 一般檔案。嚴禁放入子資料夾，空資料夾和排除掃描的資料夾也在此限。
+    - 沒有被任何 `forest` 連到的 `tree` 直接放在 `docs/`。
 - 角色區分：
-    - `atlas`：`parts` 只有 `bd`，描述這些 `bd` 之間成立的事。它嚴禁直接連到 `sd`；其主題中的每份 `sd` 都必須由它之下的某份 map 連到。它用在兩種情況：
+    - `forest`：`parts` 只有 `bd`，描述這些 `bd` 之間成立的事。它嚴禁直接連到 `sd`；其主題中的每份 `sd` 都必須由它之下的某份 tree 連到。它用在兩種情況：
         - 在同一個 `docs/` 內，連到把模組分組的子 `bd`，例如每層一份。
         - 在 repository 根目錄，跨 submodule 的主題連到參與的 submodule `bd`，再經由它們到達其模組。
-    - `map`：`parts` 只有 `sd`，連到同一 scope 內參與該主題的 `sd`。
+    - `tree`：`parts` 只有 `sd`，連到同一 scope 內參與該主題的 `sd`。
 - 內容限制：不受行數上限限制，且嚴禁下沉到下層 `sd` 已負責的行為細節。
 
 ### 模組層 `sd` 文件
@@ -57,12 +58,12 @@ description: >-
 - 核心功能：用模組收斂功能內容、定義清晰的模組邊界，並寫明相依哪些其他模組。
 - 文件位置：對應程式碼所在的資料夾，嚴禁放到 `docs/` 裡。
 - 角色區分：
-    - `branch`：描述一個抽象概念，以及子模組如何組裝成這個概念。它自己沒有具體行為，嚴禁作為 Phase 2 的輸入。
+    - `bough`：描述一個抽象概念，以及子模組如何組裝成這個概念。它自己沒有具體行為，嚴禁作為 Phase 2 的輸入。
     - `leaf`：描述單一模組自身的行為，並在正文連結到目標程式碼；這些程式碼連結不屬於文件關係圖。只有 leaf 才是 Phase 2 的合法輸入。
     - Partial leaf：partial 是 leaf 的屬性，不是另一種角色，檔名仍是 `sd-leaf-`。詳見 [partial leaf](references/phase1-design_ch.md#partial-leaf)。
         - 已經實作且沒有 `sd` 的模組，有新功能依賴它時，可以先以 partial leaf 進場。它只描述目前需要的能力。
         - 必須用 `code-mereology-partial` 標記列出已涵蓋的能力。Phase 2 嚴禁用它為未涵蓋的能力定規格。
-        - 移除標記或晉升為 branch 時，必須在同一次 Phase 1 沿 `parts` 接到適當的 `bd`。若沒有適當的 `bd`，必須請使用者確認一份只涵蓋本次轉換的新 `bd`。
+        - 移除標記或晉升為 bough 時，必須在同一次 Phase 1 沿 `parts` 接到適當的 `bd`。若沒有適當的 `bd`，必須請使用者確認一份只涵蓋本次轉換的新 `bd`。
 - 後綴區分：
     - `plan`：放在既有 `sd` 旁邊的暫存延後變更計畫。它描述預計日後執行的工作，不是規格也不是文件圖節點，可以完全不被其他文件連結。它靠 plan search 被發現，不靠文件圖走訪。它不受行數上限限制，因為那條上限衡量的是設計的認知負擔。
     - `perf`：Phase 4 寫在被量測程式碼旁邊的效能紀錄。它記錄的是某次量測到的事實，而不是系統如何組裝，因此不屬於文件關係圖，任何階段都不會走進它。它不受行數上限限制，因為那條上限衡量的是設計的認知負擔，而它是量測結果的紀錄。
@@ -75,7 +76,7 @@ description: >-
 - `parts`:
     - [模組](../module/sd-leaf-module.md): 概述該文件提供什麼來組成當前文件所交付的內容
 - `depends`:
-    - [另一個主題](bd-map-other.md): 概述當前文件要交付內容，需要該文件提供的能力或結果
+    - [另一個主題](bd-tree-other.md): 概述當前文件要交付內容，需要該文件提供的能力或結果
 - `tags`: `frontend`, `backend`
 ```
 
@@ -83,7 +84,7 @@ description: >-
 - 每個 `parts` 或 `depends` 項目必須有一個 Markdown inline link，並在 `: ` 後寫一行說明，嚴禁包含 tab。`parts` 說明目標扮演的角色，`depends` 說明所需能力或結果。規劃中的文件還不存在時，在連結與冒號間加 `(planned)`。文件存在後移除標記。
 - 關係連結必須是單行且沒有 title。Label 嚴禁包含方括號，目標嚴禁包含空白或括號。
 - 區塊內的 link label 必須唯一。同一來源、關係型別及目標只宣告一次。目標使用相對於來源且大小寫正確的正斜線路徑。目標必須在掃描範圍內，嚴禁絕對路徑、查詢字串及 fragment。
-- 指向本 repo 另一份設計或組裝文件的連結必須在標頭使用其檔案路徑。正文嚴禁連到該檔案或其 fragment，改用字面完全相同的 `*label*` 提及該文件。不在標頭中的文件，例如組裝文件之上的 atlas，必須以純文字稱呼，因為腳本會拒絕不符合任何標頭 label 的正文斜體；嚴禁只為了提及而新增關係。斜體專用於這些提及，其他強調用粗體。嚴禁用底線表示斜體或對 label 疊加粗體。Label 開頭或結尾是標點時，該側 `*` 的外側必須是空白、標點或行首行尾。否則 Markdown 不會將該提及渲染成斜體，腳本也不會檢查它。正文可保留程式碼、同檔標題、外部連結及 `sd-*-plan.md` 或 `sd-*-perf.md` 旁檔連結。
+- 指向本 repo 另一份設計或組裝文件的連結必須在標頭使用其檔案路徑。正文嚴禁連到該檔案或其 fragment，改用字面完全相同的 `*label*` 提及該文件。不在標頭中的文件，例如組裝文件之上的 forest，必須以純文字稱呼，因為腳本會拒絕不符合任何標頭 label 的正文斜體；嚴禁只為了提及而新增關係。斜體專用於這些提及，其他強調用粗體。嚴禁用底線表示斜體或對 label 疊加粗體。Label 開頭或結尾是標點時，該側 `*` 的外側必須是空白、標點或行首行尾。否則 Markdown 不會將該提及渲染成斜體，腳本也不會檢查它。正文可保留程式碼、同檔標題、外部連結及 `sd-*-plan.md` 或 `sd-*-perf.md` 旁檔連結。
 - 宣告的 tag 寫成 `tags` 行上以逗號分隔的 inline code。文件沿 `parts` 繼承各上層宣告的 tag，有多個上層時取聯集。Tag 宣告在適用範圍最上層，嚴禁重複宣告已繼承的 tag。`depends` 和規劃中的邊不傳遞 tag。
 - 每個 repository 根目錄只用一份 `docs/code-mereology.json`，monorepo 也一樣。選用的 `tags` 物件將名稱對應到描述。名稱是以連字號分隔的一到三段小寫英文字母或數字。每個宣告的 tag 必須在表中，表中的每個 tag 必須至少由一份受掃描文件宣告。選用的 `exclude` 清單列出已存在且相對於 root 的目錄，大小寫必須正確並使用正斜線。腳本略過這些目錄及其子樹。設定檔不存在時，tag 表與排除清單視為空。
 - 設定檔只可使用 `tags` 與 `exclude` 兩個鍵。排除路徑嚴禁包含 `..` 或經過目錄連結。掃描也略過版本控制目錄、`.worktree` 與目錄連結。
@@ -94,25 +95,25 @@ description: >-
 - `parts` 表示該文件所交付的內容，是透過哪些其他組件組裝而成。例如「交易系統」至少需要「帳號系統」與「金額系統」來組合完成。
 - `depends` 表示該文件所交付的內容，是需要哪些其他組件的能力才能完成。例如「金額系統」需要依賴「資料庫系統」的 update 能力來完成。
 - 各文件對 `parts`、`depends` 的撰寫規則：
-    - `bd-atlas` 的 `parts`、`depends` 都只能填寫 `bd` 文件，形成整個系統最宏觀的描述。`parts` 嚴禁留空。
-    - `bd-map`
+    - `bd-forest` 的 `parts`、`depends` 都只能填寫 `bd` 文件，形成整個系統最宏觀的描述。`parts` 嚴禁留空。
+    - `bd-tree`
         - `parts` 只能填寫 `sd` 文件，用來描述該主題能交付的內容是透過哪些模組組裝而成。
         - `depends` 只能填寫 `bd` 文件，用來描述該主題需要另一個主題交付的結果。
-    - `sd-branch` 的 `parts`、`depends` 都只能填寫 `sd` 文件，用來描述該模組可以透過多個更具內聚力的模組組裝或相依來完成。
+    - `sd-bough` 的 `parts`、`depends` 都只能填寫 `sd` 文件，用來描述該模組可以透過多個更具內聚力的模組組裝或相依來完成。
         - `parts` 填寫組成這個概念的子模組，嚴禁留空。
-        - `depends` 填寫這個概念需要、但不屬於它的模組，`sd-branch` 與 `sd-leaf` 都可以。子層 leaf 自己需要的能力仍然宣告在該 leaf，`sd-branch` 的 `depends` 不取代它。
+        - `depends` 填寫這個概念需要、但不屬於它的模組，`sd-bough` 與 `sd-leaf` 都可以。子層 leaf 自己需要的能力仍然宣告在該 leaf，`sd-bough` 的 `depends` 不取代它。
     - `sd-leaf`
-        - `parts` 嚴禁填寫，因為這是最終的功能節點，必須交付一個完整的功能，因此不能再有其他的組件組合，才能維持一個模組的高內聚力。但有可能隨著系統演進而晉升為 `sd-branch` (見[角色變更](references/phase1-design_ch.md#角色變更))。
+        - `parts` 嚴禁填寫，因為這是最終的功能節點，必須交付一個完整的功能，因此不能再有其他的組件組合，才能維持一個模組的高內聚力。但有可能隨著系統演進而晉升為 `sd-bough` (見[角色變更](references/phase1-design_ch.md#角色變更))。
         - `depends` 只能填寫 `sd-leaf`，因為這個功能的交付可能需要其他模組的節點功能，例如某個 service 需要 dao 的模組功能才能完成。
     - Partial leaf 可以被依賴，其自身 `parts` 與 `depends` 必須留空。
-- `atlas` 把模組分成幾組時，組與組之間的使用關係寫在子 `bd` 彼此的 `depends`：A 組的程式碼用到 B 組的程式碼時，A 組的 `bd` 就 `depends` B 組的 `bd`，並說明需要 B 組提供什麼。
+- `forest` 把模組分成幾組時，組與組之間的使用關係寫在子 `bd` 彼此的 `depends`：A 組的程式碼用到 B 組的程式碼時，A 組的 `bd` 就 `depends` B 組的 `bd`，並說明需要 B 組提供什麼。
 - 文件與沿 `parts` 在它之上或之下的文件，嚴禁用 `depends` 相連。
 - `parts`、`depends` 填寫的文件跨 scope (submodule) 時，依然遵循上述填寫原則，並受下列限制：
-    - `parts` 只有 repository 根目錄的 atlas 可以跨 scope：它連到參與的 submodule `bd`，再經由它們到達其模組。其他文件的 `parts` 必須留在自己的 scope。
+    - `parts` 只有 repository 根目錄的 forest 可以跨 scope：它連到參與的 submodule `bd`，再經由它們到達其模組。其他文件的 `parts` 必須留在自己的 scope。
     - `sd` 之間的 `depends` 可以跨 scope。
     - Root 層的 `bd` 可以互相依賴，同為 submodule 層的 `bd` 可以跨目錄依賴。Root 與 submodule 的 `bd` 嚴禁用 `depends` 相連。
 - `parts` 必須列出文件圖中的下一層實際節點。詳見[組裝文件撰寫規則](references/phase1-design_ch.md#撰寫規則--組裝文件)。
-- 腳本驗證每份文件與每個規劃中目標的檔名都寫出角色、角色與文件的 `parts` 及 partial 標記相符、`depends` 兩端是同一種檔案、leaf 只依賴 leaf、partial leaf 沒有宣告 `depends`，以及 `parts` 與 `depends` 都沒有循環相依。腳本也依照上方的資料夾規則檢查每個受掃描 atlas 資料夾的所有直屬項目。Phase 1 核對腳本不檢查的部分：每條連結的 scope、`bd` 之間的依賴，以及 `depends` 沒有連到沿 `parts` 的上下層。
+- 腳本驗證每份文件與每個規劃中目標的檔名都寫出角色、角色與文件的 `parts` 及 partial 標記相符、`depends` 兩端是同一種檔案、leaf 只依賴 leaf、partial leaf 沒有宣告 `depends`，以及 `parts` 與 `depends` 都沒有循環相依。腳本也依照上方的資料夾規則檢查每個受掃描 forest 資料夾的所有直屬項目。Phase 1 核對腳本不檢查的部分：每條連結的 scope、`bd` 之間的依賴，以及 `depends` 沒有連到沿 `parts` 的上下層。
 
 ### 查詢與啟用
 
@@ -127,6 +128,7 @@ node <skill-root>/scripts/list-relations.mjs [-a <文件> [-f <關係>] [-d <深
 - 採用本流程前，從實際 repository root 執行沒有查詢選項的 [list-relations.mjs](scripts/list-relations.mjs) 並確認通過。與原始文件重複的生成副本必須排除。
 - 有缺少標頭或檔名沒有寫出角色的文件時，必須停下並列出檔案，由使用者決定是否遷移。使用者授權遷移後，依下列步驟執行。
     1. 依用途分類受影響的檔案。先前因檔名為 `bd-*-plan.md` 或 `bd-*-perf.md` 而略過的獨立紀錄，必須改用不以 `bd-` 或 `sd-` 開頭的檔名。判定每份組裝或設計文件的角色、標頭與檔名。
+        - 遷移舊角色名稱時，將 `bd-atlas-` 改為 `bd-forest-`，`bd-map-` 改為 `bd-tree-`，`sd-branch-` 改為 `sd-bough-`。若改名的 forest 有同名資料夾，必須一併改名並依[角色變更](references/phase1-design_ch.md#角色變更)更新路徑。
     2. 逐一核對受影響的 `code-mereology-leaf` 測試檔頭，確認該檔案測到的所有行為都歸屬於唯一一份已確認的 leaf。以文件的職責與涵蓋範圍判定，包含任何 partial 標記。嚴禁依檔案位置推斷。無法確認唯一歸屬時，必須在遷移前停下並回報該測試檔。
     3. 在同一次變更中更新標頭與檔名。每份改名的 `sd` 都要一併改名對應的 `-plan`、`-perf` 旁檔。必須在全庫搜尋每個舊檔名，更新關係標頭與其他引用，並將測試檔頭更新為已核對的 leaf 路徑。
     4. 必須依[文件屬性](#文件屬性)核對受影響的 scope 和 `depends` 規則，並重新執行無查詢選項的檢查，通過後才能採用本流程。
@@ -175,7 +177,7 @@ node <skill-root>/scripts/list-plans.mjs <repository-root>
 - 目標尚未存在的連結，必須在其緊接之後標上 `(planned)`；目標一旦存在就必須拿掉這個標記。它必須是單行的 inline link 且嚴禁帶 title，label 內嚴禁出現方括號，destination 內嚴禁出現空白或括號。嚴禁以 reference-style link 或圖片語法表達。凡是不代表真正承諾的地方，嚴禁寫出 planned link 的形狀——不可以當成 inline code 範例，也不可以出現在圖裡——因為工具只看形狀，而它看不見的承諾會被當成已經兌現的承諾。它讓讀者分得出哪些是承諾、哪些是事實，也讓負責清除它的那個階段能用搜尋一次找齊。
     - 比對連結目的地時，空白指 Unicode `White_Space` 加上 `U+001C` 至 `U+001F`。目的地中的 `U+FEFF` 是路徑的一部分。
 - 使用者必須先確認 `bd-*.md`，agent 才可往下深入它的模組；必須確認每一層 `sd-*.md`，才可往它的子層推進；並且必須在任何實作寫出來之前，確認承載凍結 SBE 的那組失敗測試。嚴禁跳過任一道 gate。
-- Phase 2 與 Phase 3 是每個 leaf 各跑一輪，而不是整棵樹跑一輪。當 Phase 1 留下多個未處理的 leaf 時，由使用者決定下一個要處理哪一個。
+- Phase 2 與 Phase 3 是每個 leaf 各跑一輪。當 Phase 1 留下多個未處理的 leaf 時，由使用者決定下一個要處理哪一個。
 - 標題文字由專案自行決定，但必須在該專案的文件之間保持一致：沿用同類型既有文件已經使用的標題。
 - 此 skill 產出的所有設計文件都是給人類看的，因此內容盡量以 Mermaid 視覺化呈現，降低閱讀負擔。
 
