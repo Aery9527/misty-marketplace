@@ -114,7 +114,7 @@ flowchart TD
 - 若目標程式碼尚未存在，該連結是規劃路徑。規劃路徑只是暫時的位置標記，不是介面定義，嚴禁把它當成介面定義使用。
 - 面對規劃路徑時，本階段必須把自己限制在行為邊界、輸入與輸出語意，以及職責歸屬。精確的介面由 Phase 2 在建立最小骨架時產生，並由 Phase 2 在它的確認 gate 之前把連結收斂到真實目標。
 - 每一條規劃連結都必須在其緊接之後標上 `(planned)`：先是一條像 `[OrderValidator](internal/order/validator.go)` 這樣的連結，接著是該標記，中間最多一個空白。後續讀者因此分得出哪些是承諾、哪些是事實。Phase 2 收斂該連結時會拿掉這個標記。
-- 執行 [list-planned.mjs](../scripts/list-planned.mjs)——與下方計數器同樣位於 `<skill-root>/scripts/`——即可列出一份文件裡還沒兌現的承諾。它只認緊跟在 Markdown link 之後的標記，因此散文中出現的同一個詞永遠不會被誤判。
+- 執行 [list-planned.mjs](../scripts/list-planned.mjs)——與下方計數器同樣位於 `<skill-root>/scripts/`——即可列出一份文件裡還沒兌現的承諾：`node <skill-root>/scripts/list-planned.mjs <file>...`。它接受一份或多份文件路徑，不接受目錄或 repository root。它只認緊跟在 Markdown link 之後的標記，因此散文中出現的同一個詞永遠不會被誤判。
 
 ## 行數計算
 
@@ -176,6 +176,6 @@ node <skill-root>/scripts/count-lines.mjs path/to/sd-leaf-feature.md
 
 - 一份或多份 `sd-*.md`，且每一份都在自己那一層取得使用者確認。
 - 路徑上每一份 `bd-*.md` 都有最新的 `parts`，Mermaid 圖符合目前的角色類型與關係規則。使用者已逐一確認各層文件。
-- 路徑上任何一條邊都不再帶有 `(planned)` 標記——每一個規劃中的節點都已存在。用 [list-planned.mjs](../scripts/list-planned.mjs) 驗證：指向 `.md` 文件的項目必須已經消失，指向程式碼的項目則會留到 Phase 2 把介面建出來為止。
+- 路徑上任何一條邊都不再帶有 `(planned)` 標記——每一個規劃中的節點都已存在。把路徑上的每份文件都傳給 [list-planned.mjs](../scripts/list-planned.mjs) 驗證，可以一次全部傳入：指向 `.md` 文件的項目必須已經消失，指向程式碼的項目則會留到 Phase 2 把介面建出來為止。
 - 沿組成關係往下的每一條路徑都終止於 leaf，使 Phase 2 具備合法輸入。為既有程式碼而進場的 partial leaf，對本階段而言同樣算完成，但它不是本輪產出的那個輸入——Phase 2 要去處理的是「正在建置該功能」的那份 leaf。
 - 在 repository 根目錄執行沒有查詢選項的 [list-relations.mjs](../scripts/list-relations.mjs) 並通過檢查。失敗時依[查詢與啟用](../SKILL_ch.md#查詢與啟用)處理。

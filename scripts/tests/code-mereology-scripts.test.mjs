@@ -204,6 +204,18 @@ test('list-planned prints the file, the line, and the target', () => {
   });
 });
 
+test('list-planned rejects a directory by name and goes on to the next file', () => {
+  withDirectory((directory) => {
+    write(directory, 'sd-a.md', '[A](a.md) (planned)\n');
+
+    const listed = run('list-planned.mjs', ['.', 'sd-a.md'], directory);
+
+    assert.equal(listed.stdout, 'sd-a.md:1\ta.md\n');
+    assert.equal(listed.stderr, 'ERROR .: expected a document file, got a directory\n');
+    assert.equal(listed.status, 1);
+  });
+});
+
 test('list-plans finds the plans below a directory, ordered without regard to case', () => {
   withDirectory((directory) => {
     write(directory, 'sd-B-plan.md', '');

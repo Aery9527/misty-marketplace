@@ -118,7 +118,7 @@ of the module is described when someone is next working in it.
 - If the target code does not exist yet, the link is a planned path. A planned path is a temporary location marker, not an interface definition — it MUST NOT be treated as one.
 - For planned paths, this phase MUST confine itself to behavior boundaries, input and output semantics, and ownership. The exact interface is created by Phase 2 as part of the minimum skeleton, and Phase 2 resolves the link before its confirmation gate.
 - Every planned link MUST carry `(planned)` immediately after it: a link written as `[OrderValidator](internal/order/validator.go)`, then the marker, with a single space between them at most. A later reader can then tell a promise from a fact. Phase 2 drops the marker when it resolves the link.
-- Run [list-planned.mjs](../scripts/list-planned.mjs) — the same `<skill-root>/scripts/` directory as the counter below — to list the open promises in a document. It reports only a marker that follows a Markdown link, so the word appearing in ordinary prose is never mistaken for one.
+- Run [list-planned.mjs](../scripts/list-planned.mjs) — the same `<skill-root>/scripts/` directory as the counter below — to list the open promises in a document: `node <skill-root>/scripts/list-planned.mjs <file>...`. It takes one or more document paths, never a directory or the repository root. It reports only a marker that follows a Markdown link, so the word appearing in ordinary prose is never mistaken for one.
 
 ## Line Counting
 
@@ -181,6 +181,6 @@ Walk the planned graph downward, one node at a time. All writing happens here, a
 
 - One or more `sd-*.md`, each confirmed by the user at its own level.
 - Every `bd-*.md` on the path has current `parts` and a Mermaid diagram reflecting the current roles and relationship rules. The user has confirmed each document at its level.
-- No `(planned)` marker left on any edge along the path — every planned node now exists. Verify with [list-planned.mjs](../scripts/list-planned.mjs): entries pointing at a `.md` document MUST be gone, while entries pointing at code stay until Phase 2 builds the interface.
+- No `(planned)` marker left on any edge along the path — every planned node now exists. Verify by passing every document along the path to [list-planned.mjs](../scripts/list-planned.mjs), all in one call if convenient: entries pointing at a `.md` document MUST be gone, while entries pointing at code stay until Phase 2 builds the interface.
 - Every path down the composition graph ended in a leaf, so Phase 2 has a valid input. A partial leaf entered for code that already runs is finished for this phase too, but it is not the input this run produced — Phase 2 goes to the leaf the feature is being built in.
 - [list-relations.mjs](../scripts/list-relations.mjs) passes at the repository root with no query options. Follow [Query and Adoption](../SKILL.md#query-and-adoption) on failure.

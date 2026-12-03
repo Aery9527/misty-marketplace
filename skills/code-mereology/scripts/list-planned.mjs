@@ -12,6 +12,8 @@
 //   planned-link shape anywhere it is not a genuine promise; a document can follow that
 //   rule, and a partial Markdown parser cannot enforce it without false negatives.
 // - Usage: `node list-planned.mjs <file>...`; it prints `<file>:<line>`, a tab, and the target.
+//   It takes document paths only, never a directory: each phase checks only the documents
+//   it names, and other documents may still hold open promises of their own.
 // - Exit code: 0 when every file was read, 1 when a file failed, 2 when no file was given.
 
 import fs from 'node:fs';
@@ -30,12 +32,30 @@ const PLANNED = /(?<!!)\[[^\][]*\]\((?<target>[^)\p{White_Space}\u001C-\u001F]+)
  *
  * @param {string} file Path of the document.
  * @returns {{line: number, target: string}[]} Line number, from 1, and link target of each planned link.
- * @throws {Error} When the file cannot be read or is not valid UTF-8.
+ * @throws {Error} When the path is a directory, or the file cannot be read or is not valid UTF-8.
  */
 export function find(file) {
-  return readLines(file).flatMap((text, index) =>
+  return readDocument(file).flatMap((text, index) =>
     [...text.matchAll(PLANNED)].map((match) => ({ line: index + 1, target: match.groups.target })),
   );
+}
+
+/**
+ * Reads one document as lines, naming the mistake when the path is a directory.
+ *
+ * @param {string} file Path of the document.
+ * @returns {string[]} Lines of the document.
+ * @throws {Error} When the path is a directory, or the file cannot be read or is not valid UTF-8.
+ */
+function readDocument(file) {
+  try {
+    return readLines(file);
+  } catch (error) {
+    if (error.code === 'EISDIR') {
+      throw new Error('expected a document file, got a directory', { cause: error });
+    }
+    throw error;
+  }
 }
 
 /**
