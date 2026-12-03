@@ -127,7 +127,11 @@ flowchart TD
     class Code code
 ```
 
-- 實線箭頭是 `parts`，虛線箭頭是 `depends`，兩者都宣告在文件的標頭。粗箭頭是 leaf 正文中連到程式碼的介面連結，不屬於文件關係。
+- 粗箭頭是 leaf 正文中連到程式碼的介面連結，不屬於文件關係。
+- `parts` 跟 `depends` 差異：
+    - 實線箭頭是 `parts`，虛線箭頭是 `depends`，兩者都宣告在文件的標頭。
+    - `parts` 是「我由誰組成」，`depends` 是「我需要誰幫忙」，例如：我家由客廳和臥室組成（`parts`），買房需要銀行貸款（`depends`）。
+    - `parts` 會傳遞 tag，`depends` 不會傳遞。
 - 下表列出每種角色可以有的關係，例子取自圖中：
 
 | 角色 | `parts` 連到 | `depends` 連到 | 圖中的例子 |
@@ -140,6 +144,9 @@ flowchart TD
 
 - `sd-leaf-risk.md` 與付款的其他模組內聚力低，所以留在 `sd-bough-payment.md` 之外。付款與會員主題的 tree 都透過 `parts` 連到它。付款的 bough 則在自己的 `depends` 宣告需要風險檢查。
 - `parts` 與 `depends` 都沒有循環相依。
+- Tag 是文件的分類標籤，例如 `frontend`、`backend`，寫在標頭的 `tags` 行，用來找出與某個主題相關的文件：
+    - 可用的 tag 與它的描述登記在 repository 根目錄的 `docs/code-mereology.json`。
+    - [list-relations.mjs](scripts/list-relations.mjs) 用 `-t <tag>` 列出帶有該 tag 的文件，包含沿 `parts` 繼承來的。
 - [list-relations.mjs](scripts/list-relations.mjs) 走訪標頭中的文件連結。Phase 3 用它反向找出受影響的上層與依賴者。
 
 [返回開頭](#快速導覽)

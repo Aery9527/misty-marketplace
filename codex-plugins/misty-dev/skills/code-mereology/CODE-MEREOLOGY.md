@@ -127,7 +127,11 @@ flowchart TD
     class Code code
 ```
 
-- Solid arrows are `parts` and dashed arrows are `depends`; both are declared in a document's header. The thick arrow is an interface link from the body of a leaf to code, and is not a document relation.
+- The thick arrow is an interface link from the body of a leaf to code, and is not a document relation.
+- How `parts` and `depends` differ:
+    - Solid arrows are `parts` and dashed arrows are `depends`; both are declared in a document's header.
+    - `parts` is "what I am made of" and `depends` is "whose help I need". For example, my home is made of a living room and a bedroom (`parts`), and buying it needs a bank loan (`depends`).
+    - `parts` passes tags down, and `depends` does not.
 - The table below lists every relation each role can have, with examples from the diagram:
 
 | Role | `parts` link to | `depends` link to | Example in the diagram |
@@ -140,6 +144,9 @@ flowchart TD
 
 - `sd-leaf-risk.md` has low cohesion with the other payment modules, so it stays outside `sd-bough-payment.md`. The payment and member trees both link to it through `parts`. The payment bough declares its own `depends` on it.
 - Neither `parts` nor `depends` forms a cycle.
+- A tag is a label on a document, such as `frontend` or `backend`, written on the `tags` line of the header. It finds the documents related to a topic:
+    - The available tags and their descriptions are registered in `docs/code-mereology.json` at the repository root.
+    - [list-relations.mjs](scripts/list-relations.mjs) lists the documents that carry a tag with `-t <tag>`, including tags inherited along `parts`.
 - [list-relations.mjs](scripts/list-relations.mjs) follows the links between documents in their headers. Phase 3 uses it in reverse to find affected parents and dependents.
 
 [Back to top](#quick-navigation)
