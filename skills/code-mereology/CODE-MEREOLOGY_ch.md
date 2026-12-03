@@ -128,15 +128,15 @@ flowchart TD
 ```
 
 - 實線箭頭是 `parts`，虛線箭頭是 `depends`，兩者都宣告在文件的標頭。粗箭頭是 leaf 正文中連到程式碼的介面連結，不屬於文件關係。
-- 圖中畫出每種角色可以有的關係：
+- 下表列出每種角色可以有的關係，例子取自圖中：
 
 | 角色 | `parts` 連到 | `depends` 連到 | 圖中的例子 |
 |------|--------------|----------------|------------|
-| forest | `bd`，forest 或 tree | `bd` | `bd-forest-checkout.md` 由付款與訂單兩個主題組成，並需要會員主題交付的結果 |
-| tree | `sd`，bough 或 leaf | `bd` | `bd-tree-payment.md` 連到一份 bough 與一份 leaf；`bd-tree-order.md` 需要付款主題交付的結果 |
-| bough | `sd`，bough 或 leaf | `sd`，bough 或 leaf | `sd-bough-payment.md` 由扣款與退款組成，並需要風險檢查；`sd-bough-order.md` 需要整個付款概念 |
-| leaf | 沒有 | leaf | `sd-leaf-refund.md` 需要扣款的能力 |
-| partial leaf | 沒有 | 沒有 | `sd-leaf-ledger.md` 因為 `sd-leaf-charge.md` 依賴它而進場，還沒有 tree 連到它 |
+| forest | `bd` | `bd` | `bd-forest-checkout.md` 由付款與訂單兩個主題組成，並需要會員主題交付的結果 |
+| tree | `sd` | `bd` | `bd-tree-payment.md` 連到一份 bough 與一份 leaf；`bd-tree-order.md` 需要付款主題交付的結果 |
+| bough | `sd` | `sd` | `sd-bough-payment.md` 由扣款與退款組成，並需要風險檢查；`sd-bough-order.md` 需要整個付款概念 |
+| leaf | 禁止 | leaf | `sd-leaf-refund.md` 需要扣款的能力 |
+| partial leaf | 禁止 | 禁止 | `sd-leaf-ledger.md` 因為 `sd-leaf-charge.md` 依賴它而進場，還沒有 tree 連到它 |
 
 - `sd-leaf-risk.md` 與付款的其他模組內聚力低，所以留在 `sd-bough-payment.md` 之外。付款與會員主題的 tree 都透過 `parts` 連到它。付款的 bough 則在自己的 `depends` 宣告需要風險檢查。
 - `parts` 與 `depends` 都沒有循環相依。

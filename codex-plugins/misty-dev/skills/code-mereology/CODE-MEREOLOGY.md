@@ -128,15 +128,15 @@ flowchart TD
 ```
 
 - Solid arrows are `parts` and dashed arrows are `depends`; both are declared in a document's header. The thick arrow is an interface link from the body of a leaf to code, and is not a document relation.
-- The diagram shows every relation each role can have:
+- The table below lists every relation each role can have, with examples from the diagram:
 
 | Role | `parts` link to | `depends` link to | Example in the diagram |
 |------|-----------------|-------------------|------------------------|
-| forest | `bd`, forest or tree | `bd` | `bd-forest-checkout.md` is made of the payment and order topics, and needs the outcome of the member topic |
-| tree | `sd`, bough or leaf | `bd` | `bd-tree-payment.md` links to one bough and one leaf; `bd-tree-order.md` needs the outcome of the payment topic |
-| bough | `sd`, bough or leaf | `sd`, bough or leaf | `sd-bough-payment.md` is made of charge and refund, and needs risk checking; `sd-bough-order.md` needs the whole payment concept |
-| leaf | none | leaf | `sd-leaf-refund.md` needs the capability of charge |
-| partial leaf | none | none | `sd-leaf-ledger.md` entered because `sd-leaf-charge.md` depends on it, and no tree links to it yet |
+| forest | `bd` | `bd` | `bd-forest-checkout.md` is made of the payment and order topics, and needs the outcome of the member topic |
+| tree | `sd` | `bd` | `bd-tree-payment.md` links to one bough and one leaf; `bd-tree-order.md` needs the outcome of the payment topic |
+| bough | `sd` | `sd` | `sd-bough-payment.md` is made of charge and refund, and needs risk checking; `sd-bough-order.md` needs the whole payment concept |
+| leaf | forbidden | leaf | `sd-leaf-refund.md` needs the capability of charge |
+| partial leaf | forbidden | forbidden | `sd-leaf-ledger.md` entered because `sd-leaf-charge.md` depends on it, and no tree links to it yet |
 
 - `sd-leaf-risk.md` has low cohesion with the other payment modules, so it stays outside `sd-bough-payment.md`. The payment and member trees both link to it through `parts`. The payment bough declares its own `depends` on it.
 - Neither `parts` nor `depends` forms a cycle.
