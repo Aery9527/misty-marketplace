@@ -105,11 +105,11 @@ flowchart TD
     Forest -.->|"depends"| TreeMember
     TreeOrder -.->|"depends"| TreePayment
     TreeOrder --->|"parts"| BoughOrder
-    TreePayment -->|"parts"| BoughPayment
     TreePayment -->|"parts"| Risk
+    TreePayment -->|"parts"| BoughPayment
     TreeMember -->|"parts"| Risk
-    BoughOrder -->|"parts"| Cart
     BoughOrder -.->|"depends"| BoughPayment
+    BoughOrder -->|"parts"| Cart
     BoughPayment -->|"parts"| Charge
     BoughPayment -->|"parts"| Refund
     BoughPayment -.->|"depends"| Risk
