@@ -660,7 +660,7 @@ test('list-relations 依實際 Markdown 語法檢查正文連結與斜體', () =
       ['[目標](sd-leaf-target&period;md)', 'design document link'],
       ['[目標](<sd-leaf-target.md> "title")', 'design document link'],
       ['[目標](dir(a(b))/sd-leaf-target.md)', 'design document link'],
-      ['*unknown\nlabel*', 'unknown label'],
+      ['*unknown\nlabel*', 'unknown label "unknown label" in body emphasis; name a document absent from the header in plain text, and use bold for other emphasis\n'],
       ['_unknown_label_', 'unsupported emphasis'],
       ['**有粗體的 *目標* 在這裡**', 'unsupported emphasis'],
     ];

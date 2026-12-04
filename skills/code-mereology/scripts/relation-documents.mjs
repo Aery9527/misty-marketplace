@@ -335,7 +335,7 @@ function checkBodyBlock({ text, firstLine }, { file, labels }, report) {
     if (char === '_' || combined) {
       errors.push({ start, message: 'unsupported emphasis; use *label* for design document mentions' });
     } else if (!labels.has(label)) {
-      errors.push({ start, message: 'unknown label "' + label.replaceAll('\n', ' ') + '" in body emphasis' });
+      errors.push({ start, message: 'unknown label "' + label.replaceAll('\n', ' ') + '" in body emphasis; name a document absent from the header in plain text, and use bold for other emphasis' });
     }
   }
   for (const { start, message } of errors.sort((left, right) => left.start - right.start)) {
