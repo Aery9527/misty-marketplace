@@ -68,7 +68,6 @@ description: >-
     - Partial leaf：partial 是 leaf 的屬性，不是另一種角色，檔名仍是 `sd-leaf-`。詳見 [partial leaf](references/phase1-design_ch.md#partial-leaf)。
         - 已經實作且沒有 `sd` 的模組，有新功能依賴它時，可以先以 partial leaf 進場。它只描述目前需要的能力。
         - 必須用 `code-mereology-partial` 標記列出已涵蓋的能力。Phase 2 嚴禁用它為未涵蓋的能力定規格。
-        - 移除標記或升格為 bough 時，保留既有的直接 `parts` 上層。原無上層時，將結果接到直接組裝它的唯一 tree 或 bough。在同一次 Phase 1 以[查詢與啟用](#查詢與啟用)的無選項檢查確認從 `bd` 沿 `parts` 可達。需要新增上層時，請使用者確認其職責，範圍只涵蓋本次轉換。
 - 後綴區分：
     - `plan`：放在既有 `sd` 旁邊的暫存延後變更計畫。它描述預計日後執行的工作，不是規格也不是文件圖節點，可以完全不被其他文件連結。它靠 plan search 被發現，不靠文件圖走訪。
     - `perf`：Phase 4 寫在被量測程式碼旁邊的效能紀錄。它記錄的是某次量測到的事實，而不是系統如何組裝，因此不屬於文件關係圖，任何階段都不會走進它。
