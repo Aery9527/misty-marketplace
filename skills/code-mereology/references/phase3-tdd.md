@@ -37,6 +37,7 @@ from these lookups. MUST NOT assume the tests alone convey the topology.
     - For a dependent leaf, verify the contract still holds and run its own tests. Correct a moved symbol's link. For a dependent bough, verify its concept still gets the capability it describes. For a dependent assembly, verify the topic still gets the outcome it describes.
     - If a contract no longer holds, MUST NOT edit the dependent to fit it. Restore compatibility or stop for the user to decide whether the dependent needs Phase 1.
     - If outward relations change, repeat both cold-load queries from the changed document and check the affected ancestors and direct dependents. Apply the same failure handling and visited set.
+8. Ask the user whether to run Phase 4, unless the user has already decided. The answer MAY be no, and MAY be deferred to any later time.
 
 ## Rules
 
@@ -55,4 +56,3 @@ from these lookups. MUST NOT assume the tests alone convey the topology.
 - The project's previously passing tests still passing.
 - Every link in the touched design documents resolving to an existing target.
 - Every parent and dependent the walk had to touch consistent with what was actually built, with no dependent left describing a contract the code no longer honors.
-- Then ask the user whether to run Phase 4, unless the user has already decided. The answer MAY be no, and MAY be deferred to any later time.
