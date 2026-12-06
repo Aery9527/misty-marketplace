@@ -5,9 +5,8 @@ Concept definitions for the `bd-*.md` and `sd-*.md` layers live in
 
 ## Purpose
 
-Turn a feature request into design documents that carve the feature into modules
-with high cohesion and clear boundaries. Success means every path down the
-composition graph ends in a leaf the user has confirmed and Phase 2 can consume.
+- Establish what the topic delivers, which components it owns and which outcomes it needs from elsewhere.
+- For new module behavior, decompose the design into cohesive modules until a confirmed leaf can enter Phase 2.
 
 ## Role Determination
 
@@ -15,9 +14,9 @@ composition graph ends in a leaf the user has confirmed and Phase 2 can consume.
 - The `sd-*-plan.md` and `sd-*-perf.md` companion files stay outside this phase's design outputs and the document graph.
 
 - For an assembly:
-    - If its subject divides into groups that each have rules of their own, e.g. the layers of a backend, or spans submodules, its role is forest: `bd-forest-<topic-name>.md`, with one child assembly per group or per participating submodule.
-    - Otherwise its role is tree: `bd-tree-<topic-name>.md`, linking to module documents.
-    - If it would link to both assemblies and module documents, the role is forest and each of those modules MUST go under one of its trees.
+    - Choose `bd-forest-<topic-name>.md` when the topic directly assembles other `bd` documents, including groups with their own rules or assemblies in submodules.
+    - Otherwise choose `bd-tree-<topic-name>.md`. List the modules it owns in `parts`. If the topic delivers its outcome solely by using other topics, leave `parts` empty and describe the outcomes it needs in `depends`.
+    - If its `parts` would contain both assemblies and module documents, the role is forest and each of those modules MUST go under one of its trees.
 - For a design document:
     - If it describes how sub-modules assemble into a larger concept and its substance is links to other design documents, its role is bough: `sd-bough-<feature-name>.md`.
     - If it describes one module's own behavior and links to the target code, its role is leaf: `sd-leaf-<feature-name>.md`.
@@ -34,16 +33,16 @@ This section plans the graph — which nodes exist and which edges join them. No
 4. Each scope keeps its assembly documents in the `docs/` at its own root. A single-repo project has exactly one such directory, at the repository root. A monorepo has one at the repository root plus one at each submodule root. `docs/` MUST NOT exist at any level in between. Note which scopes still need one. The directory appears when that scope's first `bd-*.md` is written.
     - A forest directly in `docs/` MAY group its child assemblies in its same-named sibling folder. Place only `bd` files linked directly by its `parts` in that folder. MUST NOT create subdirectories there.
     - A forest inside another forest's folder can keep its own same-scope children directly in `docs/`. A tree that no forest links to stays directly in `docs/`.
-5. In every scope that owns one of these modules, name the tree whose topic the module takes part in — an existing one, or a new `bd-tree-<topic-name>.md` named after what the assembled whole delivers rather than after the module itself. Each of them gets an edge to that module's `sd-*.md`. A module taking part in several topics is reached from each of them — a component serves more than one assembly.
-6. If the feature spans submodules, the repository-root forest for the topic gets an edge to each submodule `bd-*.md` taking part, and never past them into their modules. An edge points at a document, not a directory — Phase 3 walks these in reverse, and a directory is not a node it can follow.
-7. Where the modules of one tree fall into groups that each have rules of their own, e.g. the layers of a backend, plan a forest in its place, with one child assembly per group in the same `docs/`. Follow the folder rules in step 4. The forest gets an edge to each child and none to a module; each child tree gets an edge to the modules of its group, and every module of the forest's subject belongs to one group. Assemblies of other topics keep their own edges to those modules. An existing tree that becomes a forest follows Role Change below.
+5. Identify the one tree or bough that directly assembles each ordinary module. Other consumers declare the capability in `depends` at their own layer. When neither consumer owns the shared capability, identify its independent responsibility and choose the corresponding forest, tree or bough to assemble the documents it owns.
+6. For a cross-submodule topic, choose the relation to each submodule assembly by responsibility. Only a repository-root forest can own it via `parts`. A root topic that uses its outcome declares `depends` on the submodule `bd`.
+7. Where the modules of one tree fall into groups that each have rules of their own, e.g. the layers of a backend, plan a forest in its place, with one child assembly per group in the same `docs/`. Follow the folder rules in step 4. The forest gets an edge to each child and none to a module; each child tree gets an edge to the modules of its group, and every module of the forest's subject belongs to one group. An existing tree that becomes a forest follows Role Change below.
 8. List dependencies between module documents and between assemblies on the same abstraction level. A leaf depends only on capabilities supplied by another leaf. A bough MAY depend on module documents its concept needs that are not part of it, of either role. An assembly depends on results delivered by another topic. These results may come through code, files, or a manual workflow. Child assemblies of one forest get a dependency wherever code of one group uses code of another; for existing code, MUST read these from the code, e.g. its imports, and MUST NOT infer them from leaf `depends` alone.
 9. If a dependency points at a leaf whose document does not exist yet, how that leaf enters depends on whether its code exists. Code that does not exist yet MUST be planned into the composition graph of whichever scope owns it, so a confirmation path reaches it. Code that already exists enters as a partial leaf instead — see Partial Leaf below. If a dependency points at a bough whose document does not exist yet, it MUST be planned into the composition graph whether or not its code exists, because partial applies to a leaf only. A dependency edge alone never brings a node into being.
 10. Follow the dependency edges for cycles. Dependencies MUST NOT form a cycle, and a cycle found here MUST be removed by changing the plan before anything is written — it usually means a shared contract wants extracting or a responsibility sits on the wrong side of a boundary. Between child assemblies of one forest, also check whether a module sits in the wrong group. The user confirms how the cycle was removed at the gates, along with the documents. Where the existing code itself depends in a cycle and no change of document boundary or grouping removes it, MUST stop and report to the user, and MUST NOT leave out a dependency that exists to make the graph pass.
-11. Dependencies between module documents and dependencies between submodule assemblies MAY cross submodule boundaries. Root and submodule assemblies MUST NOT have a dependency edge between them. A root assembly reaches participating submodule modules through their own assembly documents.
+11. Apply the [cross-scope rules](../SKILL.md#document-attributes) to every relation. When moving a node, recheck dependencies against its new ancestors and descendants, dependency cycles, and effective tags throughout the moved subtree.
 12. The result is a list of nodes to write and edges to add. Carry it into Recursion And Gates.
 
-- Before changing an existing document, use `-a <document> <repository-root>` and consider the directly related documents. To find topics, use the repository tag table to choose a tag, query `-t <tag> <repository-root>`, and use `-a` for a candidate's relations. Follow [Query and Adoption](../SKILL.md#query-and-adoption) for the script path and failure behavior.
+- Before changing an existing document, use `-a <document> <repository-root>` for direct relations and `-a <document> -f p -d a <repository-root>` to read applicable assembly rules along the full ancestor chain. To find topics, use the repository tag table to choose a tag, query `-t <tag> <repository-root>`, and use `-a` for a candidate's relations. Follow [Query and Adoption](../SKILL.md#query-and-adoption) for the script path and failure behavior.
 - For all three document kinds below, use [Content Rules](../SKILL.md#content-rules) and [Document Attributes](../SKILL.md#document-attributes). In the body, mention another design or assembly document declared in the header as `*label*` using the exact header label, and mention one absent from the header in plain text. During review, check reference-style links and assembly abstraction levels against the document rules.
 
 ## Writing Rules — Assembly Document
@@ -52,7 +51,7 @@ This section plans the graph — which nodes exist and which edges join them. No
 - MUST take the assembled whole as its subject: what a business requirement delivers, how an architecture holds together, where an end-to-end data flow runs. The reader arrives wanting the outcome, not the parts list.
 - The Mermaid diagram MUST show only structural roles and the rules governing their relationships and data flow. MUST use placeholder names such as `api.<module>` for roles. The diagram MUST NOT enumerate concrete packages or modules.
 - Diagram arrows for code dependencies MUST correspond to code relationships such as imports. Identify unimplemented arrows as patterns and state the expected relationship. For topic dependencies delivered outside code, show the delivery direction and its result.
-- Header `parts` MUST identify the concrete nodes one level down. For each, describe its role in the assembly. A forest links to assemblies only: its child assemblies in the same `docs/`, or each participating submodule assembly for a cross-submodule topic. A tree links to participating module documents in its scope. For each `depends` item, state the outcome expected from that topic.
+- Header `parts` MUST name the direct components and describe each one's role. For each `depends` item, state the outcome needed from its provider.
 - When adding an instance of an existing role under the same rules, MUST update only `parts`. A change to the diagram MUST reflect a change to a role type or a relationship rule.
 - In Mermaid labels, MUST escape literal `<` and `>` as `#lt;` and `#gt;` so the renderer displays them as text.
 - MUST NOT sink into how any single module behaves internally — that belongs to the `sd-*.md` it links to. A `bd-*.md` explaining one module's rules has become a design document in the wrong place.
@@ -62,7 +61,7 @@ This section plans the graph — which nodes exist and which edges join them. No
     - The forest MUST also name the code of its subject that no child covers and that has no design document, e.g. an entry point or build configuration, and state which documents to read before changing it.
     - Each child is the assembly of its own group and follows the rules of this section.
     - Each rule MUST be written in full in one document only: the forest for a rule on how the children relate, a child for a rule on what its group holds.
-    - Where a rule written in another document also binds the authors of a group, that child MUST state the obligation in one line and name the document that holds the rule, so the reader of one child sees everything that binds its code.
+    - Keep cross-group obligations in the forest. Its children describe their own contracts and MUST NOT name the forest to state ownership. Readers can find applicable assembly rules with the ancestor query `-f p -d a`.
 
 - Example — Each API package imports the service and service model for the same module. Adding `orders` under these rules adds its design document links without changing the diagram.
 
@@ -109,8 +108,8 @@ of the module is described when someone is next working in it.
 - When a later dependency needs a capability the marker still excludes, MUST extend that same document with it and add it to the marker's list. MUST NOT open a second `sd-*.md` alongside it for one module, and MUST NOT take the occasion to describe everything else — it grows one capability at a time, as each one is actually depended on.
 - The 300-line limit and the split procedure apply to it unchanged. A split is not the second document forbidden above: each child takes the marker only where behavior of its own is still undescribed, and the promoted bough carries none, because it describes composition rather than behavior.
 - MUST leave `parts` and `depends` empty. Its role is to record the capabilities it provides to dependents. This keeps a partial leaf from expanding into the internal dependencies of a legacy system.
-- When introducing a partial leaf, add its `parts` edge from an appropriate existing assembly in its scope. If no appropriate assembly exists at entry, MUST NOT create one solely for the partial leaf.
-- Extend the partial leaf in Phase 1 when Phase 2 needs an excluded capability. When the final capability is described, remove the marker. On removal or promotion, connect the resulting leaf or bough along `parts` to an appropriate assembly in the same Phase 1. Confirm a new assembly with the user if none exists. Keep any new assembly scoped to the conversion.
+- When introducing a partial leaf, add a `parts` edge from the existing tree or bough that directly assembles it, if one exists in its scope. MUST NOT create an owner solely to introduce a partial leaf.
+- Extend the partial leaf in Phase 1 when Phase 2 needs an excluded capability. Remove the marker when the final capability is described. On removal or promotion, keep its existing direct parent or select its one owning tree or bough under the [partial leaf conversion rules](../SKILL.md#module-layer-sd-documents). Verify the whole `parts` path from a `bd` in this phase.
 
 ## Interface Links
 
@@ -140,7 +139,7 @@ Triggered when a document exceeds 300 counted lines.
 1. MUST NOT lower the count by deleting caveats, compressing prose, or moving text into Mermaid. Splitting the module is the only permitted response.
 2. Find the seams by responsibility and by data-flow boundary — group content that changes for the same reason.
 3. Promote the document to a bough, following Role Change below, and update `parts` to list the child documents placed beside their code. Keep any tag that applies to all children on the bough.
-4. A split-out document that has low cohesion with the other children and can stand alone need not go into the `parts` of the bough. It MAY become a leaf outside the bough: the bough declares with `depends` the capability it needs from it, and each parent that linked the split document along `parts` also links it along `parts`. Where a tag declared by the split document also applies to it, it MUST declare that tag itself, because it no longer inherits from the bough.
+4. A low-cohesion leaf can stand outside the promoted bough. Assign it to one owner that directly assembles it, and have the bough declare `depends` if it uses the capability. Keep locally applicable tags on the leaf.
 5. Handle the `depends` edges that pointed at the split document. Where the source is a leaf, MUST move the edge to the leaves providing the original contracts, because a leaf MUST NOT depend on a bough. Where the source is a bough, the edge MAY stay on the promoted bough if the source still needs the whole concept; otherwise move it to the document providing that contract. Move its outgoing `depends` edges to the child leaves that require those capabilities.
 6. Recurse into this phase for every document split out.
 
@@ -167,7 +166,7 @@ A role changes only in this phase, e.g. when a leaf is split into a bough or a t
 Walk the planned graph downward, one node at a time. All writing happens here, and never ahead of a confirmation.
 
 1. At a `bd-*.md` node, write the header and body. Mark an edge to a planned document with `(planned)` until the target exists.
-2. Present that document and obtain confirmation. The user is the one who knows whether the outcome and the assembly are right, so MUST NOT write any child node before that confirmation. A module taking part in several topics means several `bd-*.md` to confirm, each on its own.
+2. Present that document and obtain confirmation. The user is the one who knows whether the outcome and the assembly are right, so MUST NOT write any child node before that confirmation.
 3. Descend to each child `bd-*.md` and repeat from step 1, until the nodes below are modules rather than topics.
 4. At an `sd-*.md` node, write the header and body and count its lines. If it exceeds the limit, MUST run the split procedure.
 5. Present that document and obtain confirmation. MUST NOT write any child before that confirmation.
@@ -175,12 +174,12 @@ Walk the planned graph downward, one node at a time. All writing happens here, a
 7. Stop descending when a node is at or under 300 counted lines and describes concrete module behavior rather than composition. That node is a leaf.
 8. As each node is written, update the header entries that reference it and remove `(planned)` from links whose target now exists. Update assembly diagrams only when role types or relationship rules change. Keep module diagrams consistent with their leaf or bough role.
 9. A partial leaf is written and confirmed in the same run as the leaf that depends on it. It is reached through that dependency rather than by descending from a parent, and that MUST NOT leave it unconfirmed — the user has to agree it describes the existing code correctly.
-10. Declare a tag at the highest applicable node. Add each new tag and its description to the repository's `docs/code-mereology.json` and confirm it with the user along with the documents. Remove a tag from the table when its last declaration is removed.
+10. Declare locally applicable tags. Add each new tag and its description to the repository's `docs/code-mereology.json` and confirm it with the user along with the documents. Remove a tag from the table when its last declaration is removed.
 
 ## Exit Artifacts
 
-- One or more `sd-*.md`, each confirmed by the user at its own level.
+- For module work, each affected `sd-*.md` is confirmed at its own level. A dependency-only topic is complete when its assembly document and required outcomes are confirmed. It produces no leaf for Phase 2.
 - Every `bd-*.md` on the path has current `parts` and a Mermaid diagram reflecting the current roles and relationship rules. The user has confirmed each document at its level.
 - No `(planned)` marker left on any edge along the path — every planned node now exists. Verify by passing every document along the path to [list-planned.mjs](../scripts/list-planned.mjs), all in one call if convenient: entries pointing at a `.md` document MUST be gone, while entries pointing at code stay until Phase 2 builds the interface.
-- Every path down the composition graph ended in a leaf, so Phase 2 has a valid input. A partial leaf entered for code that already runs is finished for this phase too, but it is not the input this run produced — Phase 2 goes to the leaf the feature is being built in.
+- Each composition path that delivers new module behavior ends in a confirmed leaf for Phase 2. A partial leaf documenting an existing dependency is complete for this phase.
 - [list-relations.mjs](../scripts/list-relations.mjs) passes at the repository root with no query options. Follow [Query and Adoption](../SKILL.md#query-and-adoption) on failure.

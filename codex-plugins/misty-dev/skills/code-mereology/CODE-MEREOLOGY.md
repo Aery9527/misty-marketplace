@@ -105,7 +105,7 @@ flowchart TD
     Forest -.->|"depends"| TreeMember
     TreeOrder -.->|"depends"| TreePayment
     TreeOrder --->|"parts"| BoughOrder
-    TreePayment -->|"parts"| Risk
+    TreePayment -.->|"depends"| TreeMember
     TreePayment -->|"parts"| BoughPayment
     TreeMember -->|"parts"| Risk
     BoughOrder -.->|"depends"| BoughPayment
@@ -132,21 +132,22 @@ flowchart TD
     - Solid arrows are `parts` and dashed arrows are `depends`; both are declared in a document's header.
     - `parts` is "what I am made of" and `depends` is "whose help I need". For example, my home is made of a living room and a bedroom (`parts`), and buying it needs a bank loan (`depends`).
     - `parts` passes tags down, and `depends` does not.
+    - Each component has at most one direct owner. Only the source describes the relationship. A component describes what it delivers without identifying its owner or consumers.
 - The table below lists every relation each role can have, with examples from the diagram:
 
 | Role | `parts` link to | `depends` link to | Example in the diagram |
 |------|-----------------|-------------------|------------------------|
 | forest | `bd` | `bd` | `bd-forest-checkout.md` is made of the payment and order topics, and needs the outcome of the member topic |
-| tree | `sd` | `bd` | `bd-tree-payment.md` links to one bough and one leaf; `bd-tree-order.md` needs the outcome of the payment topic |
+| tree | `sd` | `bd` | Payment owns its payment bough and needs a risk verdict from the member topic |
 | bough | `sd` | `sd` | `sd-bough-payment.md` is made of charge and refund, and needs risk checking; `sd-bough-order.md` needs the whole payment concept |
 | leaf | forbidden | leaf | `sd-leaf-refund.md` needs the capability of charge |
 | partial leaf | forbidden | forbidden | `sd-leaf-ledger.md` entered because `sd-leaf-charge.md` depends on it, and no tree links to it yet |
 
-- `sd-leaf-risk.md` has low cohesion with the other payment modules, so it stays outside `sd-bough-payment.md`. The payment and member trees both link to it through `parts`. The payment bough declares its own `depends` on it.
+- Here the member topic owns risk checking. If risk becomes a topic of its own, move the `parts` entry from the member tree to the risk tree and redirect the payment tree's dependency to that provider. If membership still needs the result, its tree also depends on the risk tree. With the same path and contract, the risk leaf and the payment bough that uses it need no edits.
 - Neither `parts` nor `depends` forms a cycle.
 - A tag is a label on a document, such as `frontend` or `backend`, written on the `tags` line of the header. It finds the documents related to a topic:
     - The available tags and their descriptions are registered in `docs/code-mereology.json` at the repository root.
-    - [list-relations.mjs](scripts/list-relations.mjs) lists the documents that carry a tag with `-t <tag>`, including tags inherited along `parts`.
+    - [list-relations.mjs](scripts/list-relations.mjs) lists the documents that carry a tag with `-t <tag>`, including tags inherited along `parts`. A local declaration takes precedence when the same tag is inherited. Moving a node changes only the inherited contribution.
 - [list-relations.mjs](scripts/list-relations.mjs) follows the links between documents in their headers. Phase 3 uses it in reverse to find affected parents and dependents.
 
 [Back to top](#quick-navigation)
@@ -167,7 +168,7 @@ flowchart TD
 
 - The second part of a `bd-` or `sd-` file name is the document's role, so a file listing shows what each document holds. The role follows from what the document is made of, and [list-relations.mjs](scripts/list-relations.mjs) rejects a name that disagrees.
 - A monorepo nests the same model:
-    - A forest in the `docs/` at the repository root says how the submodules assemble.
+    - A forest in the `docs/` at the repository root says how the submodules assemble. A root tree that only consumes outcomes can leave `parts` empty and depend on the submodule topics that supply them.
     - The `docs/` at each submodule root says how its own internals work.
 - One `docs/` may nest it too: a forest groups the modules into child assemblies, e.g. one per layer.
     - The forest says how the groups relate.
@@ -186,7 +187,7 @@ flowchart TD
 - **A design document is capped at 300 lines, diagrams excluded.** Going over means the module carries too much responsibility. The only response is to split it into smaller modules. Compressing the module's information to fit the limit is forbidden.
 - **The user prunes the tests, not a checklist.** Judging concrete inputs and outputs is easier than judging abstract descriptions of them, so what gets reviewed is the tests themselves rather than a list of cases to tick off.
 - **Every test file names its design document in a header comment.** Without the comment, a second design document in the same folder makes it impossible to tell which design document owns the test.
-- **An existing module gets documented one capability at a time.** A new use of an undocumented module starts with a `partial leaf` that covers only the capability needed, with a marker listing what it covers. Phase 2 can write tests only for capabilities the document already covers; when it needs another one, Phase 1 adds it to the document first. Once every capability of the module is covered, remove the marker: the document becomes an ordinary leaf, and a tree links to it in `parts`.
+- **An existing module gets documented one capability at a time.** A new use of an undocumented module starts with a `partial leaf` that covers only the capability needed, with a marker listing what it covers. Phase 2 can write tests only for capabilities the document already covers; when it needs another one, Phase 1 adds it to the document first. Once every capability of the module is covered, remove the marker: the document becomes an ordinary leaf, reachable from a tree through `parts`, directly or through a bough.
 - **The file name states the role.** Each document is a forest, a tree, a bough, or a leaf, and the name says which. When the role changes, e.g. a leaf is split into a bough, the file is renamed and every reference to the old name is updated in the same change.
 - **Relationships are declared in headers.** `parts` identifies the modules that make up a document's subject. `depends` identifies the capabilities the subject needs from elsewhere. The reason beside a link helps readers decide which documents to open.
 - **Relationships have no cycles.** Neither `parts` nor `depends` may form a cycle. A cycle means a shared contract wants extracting or a responsibility sits on the wrong side of a boundary, and [list-relations.mjs](scripts/list-relations.mjs) reports it as an error.

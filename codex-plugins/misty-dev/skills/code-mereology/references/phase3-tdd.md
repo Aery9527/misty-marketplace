@@ -19,7 +19,7 @@ Loaded without any prior context, MUST establish these three things before writi
 
 1. The failing tests. They carry the complete behavioral specification — what to build is never inferred from conversation history.
 2. The owning leaf design document, named by the `code-mereology-leaf:` header comment in the test files. Once normalized, every file MUST name the identical path, and it MUST resolve inside the repository to a document that exists, is named `sd-leaf-*.md`, and is neither a `-perf` record nor a `-plan` file. If the comment is missing, the paths disagree, or any of those checks fails, MUST stop and return to Phase 2 rather than infer an owner from whatever document happens to sit near the code.
-3. The documents pointing at this leaf. Run `node <skill-root>/scripts/list-relations.mjs -a <leaf> -f pu <repository-root>` using the loaded skill's root and the actual repository root. The first column is the source document. `parts` identifies parents and `depends` identifies dependents. Use each reason to decide which documents are relevant to this change. Keep a visited set and MUST NOT process a document twice. Follow [Query and Adoption](../SKILL.md#query-and-adoption) on a nonzero result.
+3. Use [list-relations.mjs](../scripts/list-relations.mjs) with the repository root. Run `-a <leaf> -f p -d a <repository-root>` to find assembly rules on the full ancestor chain, then `-a <leaf> -f u <repository-root>` for direct dependents. Use edge rows and their reasons to select affected documents. Track visited documents and follow [Query and Adoption](../SKILL.md#query-and-adoption) on failure.
 
 The behavioral specification comes from the tests. The document topology comes
 from these lookups. MUST NOT assume the tests alone convey the topology.
@@ -36,7 +36,7 @@ from these lookups. MUST NOT assume the tests alone convey the topology.
     - For a parent, compare the documented relationships and data flow with what was built. Update its Mermaid when they differ.
     - For a dependent leaf, verify the contract still holds and run its own tests. Correct a moved symbol's link. For a dependent bough, verify its concept still gets the capability it describes. For a dependent assembly, verify the topic still gets the outcome it describes.
     - If a contract no longer holds, MUST NOT edit the dependent to fit it. Restore compatibility or stop for the user to decide whether the dependent needs Phase 1.
-    - If a document's outward relationships change, repeat `-a <document> -f pu <repository-root>` and check its parents and dependents. Apply the same failure rules and visited set. Follow each path independently.
+    - If outward relations change, repeat both cold-load queries from the changed document and check the affected ancestors and direct dependents. Apply the same failure handling and visited set.
 
 ## Rules
 

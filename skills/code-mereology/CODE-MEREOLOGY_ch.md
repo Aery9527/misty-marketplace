@@ -105,7 +105,7 @@ flowchart TD
     Forest -.->|"depends"| TreeMember
     TreeOrder -.->|"depends"| TreePayment
     TreeOrder --->|"parts"| BoughOrder
-    TreePayment -->|"parts"| Risk
+    TreePayment -.->|"depends"| TreeMember
     TreePayment -->|"parts"| BoughPayment
     TreeMember -->|"parts"| Risk
     BoughOrder -.->|"depends"| BoughPayment
@@ -132,21 +132,22 @@ flowchart TD
     - 實線箭頭是 `parts`，虛線箭頭是 `depends`，兩者都宣告在文件的標頭。
     - `parts` 是「我由誰組成」，`depends` 是「我需要誰幫忙」，例如：我家由客廳和臥室組成（`parts`），買房需要銀行貸款（`depends`）。
     - `parts` 會傳遞 tag，`depends` 不會傳遞。
+    - 每個組件最多只有一個直接上層。關係由來源描述；組件只寫自己交付的能力，不記載誰擁有或依賴自己。
 - 下表列出每種角色可以有的關係，例子取自圖中：
 
 | 角色 | `parts` 連到 | `depends` 連到 | 圖中的例子 |
 |------|--------------|----------------|------------|
 | forest | `bd` | `bd` | `bd-forest-checkout.md` 由付款與訂單兩個主題組成，並需要會員主題交付的結果 |
-| tree | `sd` | `bd` | `bd-tree-payment.md` 連到一份 bough 與一份 leaf；`bd-tree-order.md` 需要付款主題交付的結果 |
+| tree | `sd` | `bd` | 付款主題組裝付款 bough，並需要會員主題提供風險判定結果 |
 | bough | `sd` | `sd` | `sd-bough-payment.md` 由扣款與退款組成，並需要風險檢查；`sd-bough-order.md` 需要整個付款概念 |
 | leaf | 禁止 | leaf | `sd-leaf-refund.md` 需要扣款的能力 |
 | partial leaf | 禁止 | 禁止 | `sd-leaf-ledger.md` 因為 `sd-leaf-charge.md` 依賴它而進場，還沒有 tree 連到它 |
 
-- `sd-leaf-risk.md` 與付款的其他模組內聚力低，所以留在 `sd-bough-payment.md` 之外。付款與會員主題的 tree 都透過 `parts` 連到它。付款的 bough 則在自己的 `depends` 宣告需要風險檢查。
+- 圖中由會員主題交付風險檢查。若風控成為獨立主題，將會員 tree 的風控 `parts` 移到風控 tree，付款 tree 改為依賴風控 tree。若會員仍需要風險判定，也在自己的 `depends` 指向風控 tree。只要路徑與契約相同，風控 leaf 與使用它的付款 bough 都不必修改。
 - `parts` 與 `depends` 都沒有循環相依。
 - Tag 是文件的分類標籤，例如 `frontend`、`backend`，寫在標頭的 `tags` 行，用來找出與某個主題相關的文件：
     - 可用的 tag 與它的描述登記在 repository 根目錄的 `docs/code-mereology.json`。
-    - [list-relations.mjs](scripts/list-relations.mjs) 用 `-t <tag>` 列出帶有該 tag 的文件，包含沿 `parts` 繼承來的。
+    - [list-relations.mjs](scripts/list-relations.mjs) 用 `-t <tag>` 列出帶有該 tag 的文件，包含沿 `parts` 繼承來的。同一 tag 同時來自本地與祖先時只列一次，以本地宣告為準。搬移節點只改變繼承的部分。
 - [list-relations.mjs](scripts/list-relations.mjs) 走訪標頭中的文件連結。Phase 3 用它反向找出受影響的上層與依賴者。
 
 [返回開頭](#快速導覽)
@@ -167,7 +168,7 @@ flowchart TD
 
 - `bd-` 或 `sd-` 檔名的第二段是文件的角色，所以從檔案清單就看得出每份文件裝的是什麼。角色由文件的組成決定，檔名與組成不符時 [list-relations.mjs](scripts/list-relations.mjs) 會報錯。
 - monorepo 採用同一模型的巢狀結構：
-    - repository 根目錄 `docs/` 中的 forest 說明各 submodule 如何組裝。
+    - repository 根目錄 `docs/` 中的 forest 說明各 submodule 如何組裝。若根目錄主題只使用各 submodule 提供的結果，可用 tree，將 `parts` 留空，在 `depends` 列出提供結果的主題。
     - 每個 submodule 根目錄的 `docs/` 說明自己的內部。
 - 同一個 `docs/` 之內也可以巢狀：forest 把模組分組，每組寫成一份子組裝文件，例如每層一份。
     - Forest 說明各組之間的關係。
@@ -186,7 +187,7 @@ flowchart TD
 - **設計文件上限 300 行，圖不計入。** 超過就代表這個模組職責過重，唯一處理方式是切分更小的模組，嚴禁為了符合上限而壓縮模組資訊。
 - **由使用者刪減測試，而不是勾選清單。** 判斷具體的 input 與 output 比判斷對它們的抽象描述更容易，因此拿來檢視的是測試本身，而不是一份逐項打勾的案例清單。
 - **每個測試檔都在檔頭註解寫出自己所屬的設計文件。** 若沒有這行註解時，同個資料夾有第二份設計文件就會無法判斷所屬的設計模組。
-- **既有模組是一次補一個能力面。** 新功能依賴沒有設計文件的既有模組時，先寫一份只涵蓋所需能力的 `partial leaf`，並以標記列出已寫的能力。Phase 2 只能為已寫進文件的能力寫測試；需要其他能力時，先回到 Phase 1 把它補進文件。模組的所有能力都寫完後，移除標記，它就成為一般的 leaf，並由一份 tree 的 `parts` 連到它。
+- **既有模組是一次補一個能力面。** 新功能依賴沒有設計文件的既有模組時，先寫一份只涵蓋所需能力的 `partial leaf`，並以標記列出已寫的能力。Phase 2 只能為已寫進文件的能力寫測試；需要其他能力時，先回到 Phase 1 把它補進文件。模組的所有能力都寫完後，移除標記，它就成為一般的 leaf，可從 tree 沿 `parts` 直接或經 bough 到達它。
 - **檔名寫出角色。** 每份文件是 forest、tree、bough 或 leaf，檔名寫明是哪一種。角色改變時，例如 leaf 被切分成 bough，必須改檔名，並在同一次變更中更新每一處對舊檔名的引用。
 - **文件關係宣告在標頭。** `parts` 記錄文件的主題由哪些模組組成。`depends` 記錄需要外部提供什麼功能。每個連結附上理由，幫助讀者判斷要開啟哪些文件。
 - **文件關係沒有循環相依。** `parts` 與 `depends` 都嚴禁成環。出現環代表有一份共用契約該被抽出來，或某項職責放錯了邊界，[list-relations.mjs](scripts/list-relations.mjs) 會把環報成錯誤。

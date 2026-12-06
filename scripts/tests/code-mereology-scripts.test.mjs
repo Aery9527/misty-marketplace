@@ -374,25 +374,44 @@ test('list-relations 掃描名稱以 plan 或 perf 結尾的組裝文件，並�
   });
 });
 
-test('list-relations 驗證繼承、合併上層 tag，並維持診斷行號', () => {
+test('list-relations 拒絕兩個直接上層，搬移後保留本地 tag 並重新計算繼承', () => {
   withDirectory(directory => {
     const files = relationExample(directory);
     const rows = 'service/table/rows/sd-leaf-table-rows.md';
     write(directory, rows, files[rows].replace('- `tags`:', '- `tags`: `backend`'));
     let result = relations(directory, ['-a', rows, '-f', 'u']);
-    assert.equal(result.status, 1);
-    assert.equal(result.stderr, 'ERROR ' + rows + ':7: tag "backend" is inherited from docs/bd-tree-backend-layers.md\n');
-    write(directory, rows, files[rows]);
+    assert.deepEqual(result, { status: 0, stderr: '', stdout: rows + '\ttag\tbackend\n' + rows + '\ttag\tpersistence\tinherited\n' });
+    assert.ok(relations(directory, ['-t', 'backend']).stdout.split('\n').includes(rows + '\ttag\tbackend'));
     write(directory, 'docs/bd-tree-orders.md', relationDocument({
       parts: ['[資料列](../' + rows + '): 讀寫訂單資料'], tags: ['search'],
     }));
-    result = relations(directory, ['-a', rows, '-f', 'u']);
-    assert.deepEqual(result, { status: 0, stderr: '', stdout: ['backend', 'persistence', 'search']
-      .map(tag => rows + '\ttag\t' + tag + '\tinherited\n').join('') });
+    const table = 'service/table/sd-bough-table.md';
+    result = relations(directory);
+    assert.equal(result.status, 1);
+    assert.equal(result.stderr, 'ERROR ' + rows + ': multiple parts parents: docs/bd-tree-orders.md, ' + table + '\n');
+    write(directory, table, files[table].split('\n').filter(line => !line.includes('rows/sd-leaf-table-rows.md')).join('\n'));
+    assert.deepEqual(relations(directory, ['-a', rows, '-f', 'u']), {
+      status: 0, stderr: '', stdout: rows + '\ttag\tbackend\n' + rows + '\ttag\tsearch\tinherited\n',
+    });
+    write(directory, table, files[table]);
     fs.unlinkSync(path.join(directory, 'docs/bd-tree-orders.md'));
     const query = 'service/query/sd-leaf-query.md';
     write(directory, query, files[query].replace('- `tags`: `search`', '- `tags`:'));
     assert.equal(relations(directory).stderr, 'ERROR docs/code-mereology.json: tag "search" is not declared by any document\n');
+  });
+});
+
+test('list-relations 依正規化路徑驗證尚未建立的組件只有一個上層', () => {
+  withDirectory(directory => {
+    const target = 'modules/sd-leaf-risk.md';
+    for (const name of ['a', 'b', 'c']) {
+      write(directory, 'docs/bd-tree-' + name + '.md', relationDocument({
+        parts: ['[風控](../' + (name === 'b' ? './' : '') + target + ') (planned): 交付風險判定'],
+      }));
+    }
+    const result = relations(directory);
+    assert.equal(result.status, 1);
+    assert.equal(result.stderr, 'ERROR ' + target + ': multiple parts parents: docs/bd-tree-a.md, docs/bd-tree-b.md, docs/bd-tree-c.md\n');
   });
 });
 
@@ -402,6 +421,12 @@ test('list-relations 驗證普通文件的組成路徑及 partial leaf 的例外
     const table = 'service/table/sd-bough-table.md';
     const rows = 'service/table/rows/sd-leaf-table-rows.md';
     const query = 'service/query/sd-leaf-query.md';
+    write(directory, rows, relationDocument({ partial: true }));
+    assert.equal(relations(directory).status, 0);
+    write(directory, rows, files[rows]);
+    const converted = relations(directory, ['-a', rows, '-f', 'p']);
+    assert.equal(converted.status, 0);
+    assert.ok(converted.stdout.includes(table + '\tparts\t' + rows + '\t'));
     write(directory, table, files[table].split('\n').filter(line => !line.includes('rows/sd-leaf-table-rows.md')).join('\n'));
     assert.match(relations(directory).stderr, /sd-leaf-table-rows\.md: .*not reachable/);
     write(directory, query, relationDocument({ depends: ['[資料列](../table/rows/sd-leaf-table-rows.md): 提供資料'], tags: ['search'] }));
@@ -580,7 +605,8 @@ test('list-relations 回報依賴環與組成環，依最短距離走訪且每�
     write(directory, 'modules/sd-bough-a.md', relationDocument({ parts: ['[B](sd-bough-b.md): 組成', '[C](sd-leaf-c.md): 組成'], tags: ['cyclic'] }));
     write(directory, 'modules/sd-bough-b.md', relationDocument({ parts: ['[A](sd-bough-a.md): 組成'] }));
     for (const name of ['c', 'e']) write(directory, 'modules/sd-leaf-' + name + '.md', relationDocument());
-    const stderr = 'ERROR modules/sd-bough-a.md:3: parts cycle: modules/sd-bough-a.md -> modules/sd-bough-b.md -> modules/sd-bough-a.md\n';
+    const stderr = 'ERROR modules/sd-bough-a.md: multiple parts parents: docs/bd-tree-cycle.md, modules/sd-bough-b.md\n'
+      + 'ERROR modules/sd-bough-a.md:3: parts cycle: modules/sd-bough-a.md -> modules/sd-bough-b.md -> modules/sd-bough-a.md\n';
     for (const [name, stdout] of Object.entries({
       'leaf-c': '', 'leaf-e': 'modules/sd-leaf-e.md\ttag\thealthy\tinherited\n', 'bough-a': 'modules/sd-bough-a.md\ttag\tcyclic\n',
     })) {
