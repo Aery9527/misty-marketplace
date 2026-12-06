@@ -109,7 +109,7 @@
 | G6 | 中 | [phase1-design.md][p1] L148–150、L159；[SKILL.md][skill] L136 | Role Change 說 Promotion Lifecycle 決定每個測試檔移到哪個 leaf。Promotion Lifecycle 只說必須重新指向，沒有判定方法。判定準則只寫在採用流程的第 2 步，而且結果只有「停止並回報」。 | 在 Promotion Lifecycle 寫明兩種情況。無法確認行為由哪個 leaf 擁有時，停止並回報。已確認同一個測試檔的案例分屬兩個子 leaf 時，依職責拆檔、保留案例與斷言、更新檔頭並重跑測試。同時寫明拆檔不屬於 L149–150 禁止的改寫。 |
 | G7 | 低 | [SKILL.md][skill] L91；[phase1-design.md][p1] L46 | L46 要求審查時檢查 reference-style links 與組裝文件的抽象層級，沒有說明原因。前者的原因是腳本只辨識正文的 inline link。 | 在 L91 的規則旁寫明腳本只檢查 inline link，其他連結形式必須人工檢查。L46 保留抽象層級的檢查。 |
 | G8 | 低 | [SKILL.md][skill] L144；[phase4-benchmark.md][p4] L19 | plan 檔與 perf 紀錄都必須放在既有 `sd` 旁。對象沒有 `sd` 時沒有處理方式，例如跨模組的端到端量測。 | 維護者已決定：停止並回報使用者。在 L144 與 [phase4-benchmark.md][p4] L19 寫明 plan 檔與 perf 紀錄只能放在既有 `sd` 旁，嚴禁只為安放紀錄而新增 `sd`。 |
-| G9 | 中 | [SKILL.md][skill] L93、L132、L148 | L132 要求以 `exclude` 排除重複來源的產生副本。L148 要求對 repository 根目錄執行 [list-plans.mjs][plans]，腳本卻不套用 `exclude`。副本內的 plan 檔會被列為另一份待辦。 | 維護者已決定修改腳本。[list-plans.mjs][plans] 從傳入路徑之下的 `docs/code-mereology.json` 讀取 `exclude` 並套用，路徑之下沒有這個檔案時不過濾。 |
+| G9 | 中 | [SKILL.md][skill] L93、L132、L148 | L132 要求以 `exclude` 排除重複來源的產生副本。L148 要求對 repository 根目錄執行 [list-plans.mjs][plans]，腳本卻不套用 `exclude`。來源與副本內的 plan 檔會各列出一次。 | 維護者已決定腳本不變。現有測試明確斷言被排除目錄內的 plan 檔仍會列出，這是刻意的行為：多列出副本看得見，漏列看不見。在 L148 寫明腳本不套用 `exclude`，審查時必須辨識來源與副本。 |
 
 [回到目錄](#目錄)
 
@@ -211,7 +211,7 @@ flowchart TD
 | G1 | 不新增確認紀錄。證據只來自目前對話與使用者提供的資訊，缺少時詢問。 |
 | G5 | scope 是 repository 根目錄，或是自成發布或建置單元的根目錄。 |
 | G8 | 對象沒有 `sd` 時停止並回報使用者。plan 檔與 perf 紀錄只能放在既有 `sd` 旁。 |
-| G9 | [list-plans.mjs][plans] 套用 `exclude`。 |
+| G9 | [list-plans.mjs][plans] 維持不套用 `exclude`。文件寫明這個行為與審查時的處理方式。 |
 
 ### C3 連結與標記之間的空白
 
@@ -275,17 +275,15 @@ flowchart TD
 
 ### G9 plan 搜尋與 exclude
 
-- 設定只從傳入路徑之下的 `docs/code-mereology.json` 讀取。路徑之下沒有這個檔案時不過濾。
-- 範例以本 repository 為準：
-    - [code-mereology.json][config] 的 `exclude` 列有 `codex-plugins`。
-    - 同步已把 [sd-leaf-session-transfer.md][transfer] 複製到 `codex-plugins/misty-claude/`。
-    - 假設在來源旁新增 `sd-leaf-session-transfer-plan.md` 並執行同步。plan 檔會一併複製是推論，沒有實際執行同步。
+- 腳本維持現況。[code-mereology-scripts.test.mjs][tests] 斷言被排除目錄內的 plan 檔仍會列出。`.git`、`.hg`、`.svn`、`.worktree` 這四種目錄照常略過。
+- 套用 `exclude` 會讓被排除目錄內不是副本的 plan 檔不再列出，而且沒有任何提示。
+- 下表假設 `exclude` 列有 `codex-plugins` 與 `legacy`，前者是產生的副本，後者不是。
 
-| 傳入的路徑 | 修改前 | 修改後 |
-|------|------|------|
-| repository 根目錄 | 列出兩行：來源與 `codex-plugins/misty-claude/` 的副本。同樣的行為已在暫存 repository 實測。 | 列出一行：來源。 |
-| `skills/claude` | 列出一行：來源。 | 列出一行：來源。路徑之下沒有設定檔，不過濾。 |
-| 沒有設定檔的 repository | 列出全部。 | 列出全部。 |
+| 列出的路徑 | 審查時的處理 |
+|------|------|
+| `skills/claude/codex-plugin/sd-leaf-x-plan.md` | 來源，列為一件待辦。 |
+| `codex-plugins/misty-claude/sd-leaf-x-plan.md` | 產生的副本，與來源視為同一件待辦。 |
+| `legacy/sd-leaf-old-plan.md` | 不是副本，自成一件待辦。 |
 
 [回到目錄](#目錄)
 
@@ -297,7 +295,7 @@ flowchart TD
 - 每次修改 [skills][skills-dir] 之下的檔案後，依 [LORE.md][lore] 執行 Codex 套件同步。
 
 1. 修正與腳本或規則不符的陳述：C4、C9、C10、C11。
-2. 寫入維護者的決定：C2、C3、C5、G1、G5、G8、G9。G9 包含腳本與測試的修改。
+2. 寫入維護者的決定：C2、C3、C5、G1、G5、G8、G9。
 3. 修正流程：C1、C6、C7、C8、G2、G3、G4、G6、G7。
 4. 依 [內容歸屬原則](#內容歸屬原則) 合併 S1 到 S10，一次處理一個主題。每次合併後依 [合併時必須保留的條件](#合併時必須保留的條件) 驗收。
 5. 移出採用與遷移流程，再處理 [結構與用詞](#結構與用詞)。
@@ -315,6 +313,7 @@ flowchart TD
 [planned]: ../../skills/code-mereology/scripts/list-planned.mjs
 [count]: ../../skills/code-mereology/scripts/count-lines.mjs
 [plans]: ../../skills/code-mereology/scripts/list-plans.mjs
+[tests]: ../../scripts/tests/code-mereology-scripts.test.mjs
 [config]: ../code-mereology.json
 [transfer]: ../../skills/claude/codex-plugin/sd-leaf-session-transfer.md
 [broker]: ../../skills/claude/codex-plugin/sd-leaf-broker-session-lifecycle.md
