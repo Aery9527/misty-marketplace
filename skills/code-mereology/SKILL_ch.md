@@ -51,10 +51,10 @@ description: >-
     - Forest 資料夾只能放該 forest 的 `parts` 直接連到的 `bd` 一般檔案。嚴禁放入子資料夾，空資料夾和排除掃描的資料夾也在此限。
     - 沒有被任何 `forest` 連到的 `tree` 直接放在 `docs/`。
 - 角色區分：
-    - `forest`：`parts` 只有 `bd`，描述這些 `bd` 之間成立的事。它嚴禁直接連到 `sd`；歸屬它的每份 `sd` 都必須能從其下某份 tree 沿 `parts` 到達。它用在兩種情況：
+    - `forest`：組裝其他 `bd`，描述這些 `bd` 之間成立的事。歸屬它的每份 `sd` 都必須能從其下某份 tree 沿 `parts` 到達。它用在兩種情況：
         - 在同一個 `docs/` 內，連到把模組分組的子 `bd`，例如每層一份。
         - 在 repository 根目錄，跨 submodule 的主題連到由它直接組裝的 submodule `bd`，再經由它們到達其模組。
-    - `tree`：`parts` 只列出它在同一 scope 直接組裝的 `sd`。主題若完全依靠其他主題交付的結果，也使用 tree，將 `parts` 留空，並在 `depends` 說明所需結果。
+    - `tree`：組裝一個主題的 `sd`，或完全依靠其他主題交付該主題的結果。
 - 內容限制：不受行數上限限制，且嚴禁下沉到下層 `sd` 已負責的行為細節。
 
 ### 模組層 `sd` 文件
@@ -102,14 +102,14 @@ description: >-
 - 各文件對 `parts`、`depends` 的撰寫規則：
     - `bd-forest` 的 `parts`、`depends` 都只能填寫 `bd` 文件，形成整個系統最宏觀的描述。`parts` 嚴禁留空。
     - `bd-tree`
-        - `parts` 只能填寫 `sd` 文件，用來描述該主題能交付的內容是透過哪些模組組裝而成。
+        - `parts` 只能填寫 `sd` 文件，用來描述該主題能交付的內容是透過哪些模組組裝而成。主題完全依靠其他主題交付結果時必須留空，並必須在 `depends` 說明所需結果。
         - `depends` 只能填寫 `bd` 文件，用來描述該主題需要另一個主題交付的結果。
     - `sd-bough` 的 `parts`、`depends` 都只能填寫 `sd` 文件，用來描述該模組可以透過多個更具內聚力的模組組裝或相依來完成。
-        - `parts` 填寫組成這個概念的子模組，嚴禁留空。
+        - `parts` 必須列出組成這個概念的每一個子模組，嚴禁留空。
         - `depends` 填寫這個概念需要、但不屬於它的模組，`sd-bough` 與 `sd-leaf` 都可以。子層 leaf 自己需要的能力仍然宣告在該 leaf，`sd-bough` 的 `depends` 不取代它。
     - `sd-leaf`
         - `parts` 嚴禁填寫，因為這是最終的功能節點，必須交付一個完整的功能，因此不能再有其他的組件組合，才能維持一個模組的高內聚力。但有可能隨著系統演進而晉升為 `sd-bough` (見[角色變更](references/phase1-design_ch.md#角色變更))。
-        - `depends` 只能填寫 `sd-leaf`，因為這個功能的交付可能需要其他模組的節點功能，例如某個 service 需要 dao 的模組功能才能完成。
+        - `depends` 必須宣告它需要其能力的每一份 leaf，且只能填寫 `sd-leaf`，因為這個功能的交付可能需要其他模組的節點功能，例如某個 service 需要 dao 的模組功能才能完成。
     - Partial leaf 可以被依賴，其自身 `parts` 與 `depends` 必須留空。
 - `forest` 把模組分成幾組時，組與組之間的使用關係寫在子 `bd` 彼此的 `depends`：A 組的程式碼用到 B 組的程式碼時，A 組的 `bd` 就 `depends` B 組的 `bd`，並說明需要 B 組提供什麼。
 - 文件與沿 `parts` 在它之上或之下的文件，嚴禁用 `depends` 相連。

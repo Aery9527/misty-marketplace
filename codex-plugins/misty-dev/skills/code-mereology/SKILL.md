@@ -54,10 +54,10 @@ Design documents define module boundaries and behavior; implementation detail li
     - The forest folder MUST contain only regular `bd` files linked directly by that forest's `parts`. It MUST NOT contain subdirectories, including empty or excluded directories.
     - A `tree` that no `forest` links to stays directly in `docs/`.
 - Roles:
-    - `forest`: its `parts` hold `bd` only. It describes what holds between them. It MUST NOT link to an `sd` directly; every `sd` it owns transitively MUST be reachable from a tree below it through `parts`. It serves two cases:
+    - `forest`: assembles other `bd` and describes what holds between them. Every `sd` it owns transitively MUST be reachable from a tree below it through `parts`. It serves two cases:
         - In one `docs/`, it links to the child `bd` that group its modules, e.g. one per layer.
         - At the repository root, a cross-submodule topic links to the submodule `bd` it assembles and reaches their modules through them.
-    - `tree`: its `parts` hold only the `sd` it directly assembles in its own scope. A topic that delivers an outcome solely through other topics uses a tree with empty `parts` and declares those outcomes in `depends`.
+    - `tree`: assembles the `sd` of one topic, or delivers a topic's outcome solely through other topics.
 - Content limits: it carries no line limit, and MUST NOT sink into behavior an `sd` below it already owns.
 
 ### Module Layer `sd` Documents
@@ -105,14 +105,14 @@ Design documents define module boundaries and behavior; implementation detail li
 - Rules for the `parts` and `depends` of each document:
     - `bd-forest`: both `parts` and `depends` hold `bd` documents only, forming the widest view of the whole system. `parts` MUST NOT be empty.
     - `bd-tree`:
-        - `parts` holds `sd` documents only, to state which modules are assembled into what the topic delivers.
+        - `parts` holds `sd` documents only, to state which modules are assembled into what the topic delivers. It MUST stay empty when the topic delivers its outcome solely through other topics, and `depends` MUST then state those outcomes.
         - `depends` holds `bd` documents only, to state the outcome the topic needs from another topic.
     - `sd-bough`: both `parts` and `depends` hold `sd` documents only, to state that the module is completed by composing, or depending on, several modules of higher cohesion.
-        - `parts` holds the sub-modules that make up the concept, and MUST NOT be empty.
+        - `parts` MUST list every sub-module that makes up the concept, and MUST NOT be empty.
         - `depends` holds the modules the concept needs that are not part of it, either `sd-bough` or `sd-leaf`. A child leaf still declares the capabilities it needs itself, and the `depends` of the `sd-bough` does not replace them.
     - `sd-leaf`:
         - `parts` MUST stay empty, because a leaf is a final feature node that delivers one complete feature; it cannot be composed of further components if the module is to keep high cohesion. It may still be promoted to an `sd-bough` as the system evolves (see [Role Change](references/phase1-design.md#role-change)).
-        - `depends` holds `sd-leaf` documents only, because delivering the feature may need the feature of another module's node, e.g. a service that needs the capability of a dao module.
+        - `depends` MUST declare every leaf whose capability the leaf needs, and holds `sd-leaf` documents only, because delivering the feature may need the feature of another module's node, e.g. a service that needs the capability of a dao module.
     - A partial leaf can receive dependencies, and MUST keep its own `parts` and `depends` empty.
 - When a `forest` divides its modules into groups, the use between groups is declared in the `depends` between its child `bd`: where code of group A uses code of group B, the `bd` of group A declares `depends` on the `bd` of group B and states what it needs from group B.
 - MUST NOT join a document by `depends` with a document above or below it along `parts`.

@@ -15,12 +15,12 @@ Concept definitions for the `bd-*.md` and `sd-*.md` layers live in
 
 - For an assembly:
     - Choose `bd-forest-<topic-name>.md` when the topic directly assembles other `bd` documents, including groups with their own rules or assemblies in submodules.
-    - Otherwise choose `bd-tree-<topic-name>.md`. List the modules it owns in `parts`. If the topic delivers its outcome solely by using other topics, leave `parts` empty and describe the outcomes it needs in `depends`.
+    - Otherwise choose `bd-tree-<topic-name>.md`, including when the topic delivers its outcome solely by using other topics.
     - If its `parts` would contain both assemblies and module documents, the role is forest and each of those modules MUST go under one of its trees.
 - For a design document:
     - If it describes how sub-modules assemble into a larger concept and its substance is links to other design documents, its role is bough: `sd-bough-<feature-name>.md`.
     - If it describes one module's own behavior and links to the target code, its role is leaf: `sd-leaf-<feature-name>.md`.
-    - Decide the role by responsibility. A bough uses `parts` for its child modules, and MAY use `depends` for the modules its concept needs that are not part of it; a leaf uses `depends` for the capabilities it needs.
+    - Decide the role by responsibility. [Document Attributes](../SKILL.md#document-attributes) states what the `parts` and `depends` of each role hold.
     - If it both carries its own concrete behavior and is made up of sub-modules, the role is bough and that behavior MUST be pushed down into child leaf documents.
 
 ## Location Decision
@@ -51,7 +51,6 @@ This section plans the graph — which nodes exist and which edges join them. No
 - MUST take the assembled whole as its subject: what a business requirement delivers, how an architecture holds together, where an end-to-end data flow runs. The reader arrives wanting the outcome, not the parts list.
 - The Mermaid diagram MUST show only structural roles and the rules governing their relationships and data flow. MUST use placeholder names such as `api.<module>` for roles. The diagram MUST NOT enumerate concrete packages or modules.
 - Diagram arrows for code dependencies MUST correspond to code relationships such as imports. Identify unimplemented arrows as patterns and state the expected relationship. For topic dependencies delivered outside code, show the delivery direction and its result.
-- Header `parts` MUST name the direct components and describe each one's role. For each `depends` item, state the outcome needed from its provider.
 - When adding an instance of an existing role under the same rules, MUST update only `parts`. A change to the diagram MUST reflect a change to a role type or a relationship rule.
 - In Mermaid labels, MUST escape literal `<` and `>` as `#lt;` and `#gt;` so the renderer displays them as text.
 - MUST NOT sink into how any single module behaves internally — that belongs to the `sd-*.md` it links to. A `bd-*.md` explaining one module's rules has become a design document in the wrong place.
@@ -79,7 +78,7 @@ flowchart TD
 - MUST state the caveats: idempotency, concurrency, ordering, failure behavior, and limits.
 - MUST use Mermaid whenever the document describes a relationship among two or more components, a multi-step data flow, or a state transition. MUST NOT add a diagram when there is no relationship to show.
 - MUST express every interface and data view as a Markdown link to the target code. See Interface Links below for code that does not exist yet.
-- Declare each required leaf in `depends`, explain the capability needed, and show that dependency in the relationship diagram. Keep `parts` empty.
+- MUST show every dependency declared in `depends` in the relationship diagram.
 - MUST NOT contain code blocks other than Mermaid.
 - MUST NOT duplicate algorithms, control flow, or field-level structure. MAY name one current implementation or implementation constraint when that choice materially defines the module boundary, the observable behavior, or a compatibility contract — and MUST link to it rather than restate it.
 
@@ -88,8 +87,6 @@ flowchart TD
 - MUST organize the document in this order: header, concept, then the composition diagram. Body sections that do not apply MAY be omitted. MUST keep the order.
 - MUST describe the abstract concept and how the child modules compose into it.
 - MUST use Mermaid for composition, dependency, and data flow.
-- MUST list every child design document in `parts` and describe its role.
-- List in `depends` the module documents the concept needs that are not part of it, and explain the capability needed; leave it empty when there is none. A child leaf still declares the capabilities it needs itself, and the `depends` of the bough does not replace them.
 - MUST NOT restate the behavior a child document already owns.
 
 ## Partial Leaf
