@@ -26,7 +26,7 @@ from these lookups. MUST NOT assume the tests alone convey the topology.
 
 ## Workflow
 
-1. Pick one failing test.
+1. Pick one failing test. When none fails, e.g. on a resume after the last test turned green, continue from step 5.
 2. Write the minimum implementation that turns it green.
 3. Refactor while the whole set stays green.
 4. Repeat from step 1 until every test in the frozen set passes.
