@@ -9,6 +9,7 @@ number sitting next to an agreed target.
 ## Before Starting
 
 - The feature MUST be implemented with its tests passing. If it is not, finish Phase 3 first — a baseline taken from unfinished code measures nothing.
+- The code being measured MUST be committed, because each entry records the commit it was measured at. When the working tree differs from that commit in the measured code, MUST stop and ask the user; MUST NOT record a commit that does not hold the measured code.
 - This phase is optional and MAY be entered at any later time, including long after Phase 3 closed. MUST NOT treat it as a mandatory step of every feature.
 - The record sits beside an existing `sd`. When no `sd` owns what is measured, e.g. an end-to-end path whose common owner is a `bd`, MUST stop and ask the user whether to measure each module instead or to keep the record outside this skill. MUST NOT create an `sd` only to hold the record.
 
