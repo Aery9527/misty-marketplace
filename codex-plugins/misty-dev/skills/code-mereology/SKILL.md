@@ -29,7 +29,7 @@ Design documents define module boundaries and behavior; implementation detail li
 - [Phase 4 — Performance Verification](references/phase4-benchmark.md): load when a feature is already implemented and the task measures throughput, latency, or resource cost.
 - For maintenance that preserves module boundaries and observable behavior, e.g. a local variable rename, follow [Code Changed Outside A Phase](#code-changed-outside-a-phase). MUST NOT load a phase reference.
 - For a remaining feature or module change, load [Phase 1 — Modular Design](references/phase1-design.md) to check or establish its design.
-- Each of the four phases is independently loadable. MUST load only the phase the current task needs, and MUST NOT load a phase reference it does not.
+- Each of the four phases is independently loadable. MUST load only the phase the current task needs.
 - For any other request, MUST match the phase rules, the maintenance rule, and the fallback in order. These and the two deferred-plan rules above are the only rules for choosing a phase reference. Each reference states its outputs and any prerequisites to verify on a cold load.
 
 ## Document Model
@@ -67,7 +67,7 @@ Design documents define module boundaries and behavior; implementation detail li
 - Purpose: gather a feature into a module, define a clear module boundary, and state which other modules it depends on.
 - Location: the folder that holds the corresponding code. MUST NOT be put under `docs/`.
 - Roles:
-    - `bough`: describes an abstract concept and how its sub-modules compose into it. It has no concrete behavior of its own, and MUST NOT be the input of Phase 2.
+    - `bough`: describes an abstract concept and how its sub-modules compose into it. It has no concrete behavior of its own.
     - `leaf`: describes one module's own behavior and links to the target code in the body; those code links stay outside the document graph. Only a leaf is a valid input of Phase 2.
     - Partial leaf: partial is a property of a leaf, not another role, and the file name stays `sd-leaf-`. See [Partial Leaf](references/phase1-design.md#partial-leaf).
         - A module that is already implemented and has no `sd` MAY enter as a partial leaf when something new depends on it. It describes only the capabilities needed so far.
@@ -177,7 +177,7 @@ Why: <the reason the next entry exists>
 
 - An assembly document or a design document MUST NOT contain code. An assembly document or a leaf MUST NOT contain a code block other than Mermaid. Interfaces and data views MUST be expressed as Markdown links to the target code, because duplicated detail drifts away from the code it describes.
 - An assembly document or a design document MUST describe behavior and caveats. It MUST NOT duplicate algorithms, control flow, or field-level structure, and MAY name one current implementation only when that choice materially defines the module boundary, the observable behavior, or a compatibility contract.
-- Wherever a document can show a relationship, a data flow, or a state transition as a diagram, it MUST use Mermaid.
+- Wherever a document can show a relationship, a data flow, or a state transition as a diagram, it MUST use Mermaid. Every assembly document and design document this skill produces is written for a human reader: present as much of it as possible visually in Mermaid, so the reader carries less load.
 - Mermaid blocks MUST use exactly three backticks and the lower-case `mermaid` info string, with no extra fence attributes, and MUST start in column one. Four-backtick fences, tilde fences, and diagrams indented inside a list item or blockquote MUST NOT be used, because the line count depends on that canonical form and a large diagram reads poorly inside a container.
 - One design document MUST NOT exceed 300 counted lines. A `bd` and the `sd-*-plan.md` and `sd-*-perf.md` companion files carry no limit, because the limit measures the cognitive load of one module's design. Counted lines = total file lines minus every line inside a `mermaid` fenced block, fence lines included.
 - Exceeding 300 counted lines means the module carries too much cognitive load. Splitting into sub-modules is the only permitted response. Deleting caveats, compressing prose, or moving text into Mermaid to lower the count MUST NOT be done.
@@ -187,7 +187,6 @@ Why: <the reason the next entry exists>
 - Establish that a document or a test set is confirmed, and which tests passed before Phase 2 began, from the current conversation or from what the user supplies. Before implementation starts or resumes, this applies to both the leaf's design document and its failing test set. When evidence is missing, ask the user in one question about every missing item and about nothing else; a confirmation obtained this way refers to the content as it is now. MUST NOT infer confirmation from a file's existence or from a commit.
 - Phase 2 and Phase 3 run once per leaf. When Phase 1 leaves several leaves open, the user chooses which one to take next.
 - Heading wording is the project's to choose, but MUST stay consistent across its documents: reuse the headings an existing document of the same kind already uses.
-- Every assembly document and design document this skill produces is written for a human reader. Present as much of it as possible visually in Mermaid, so the reader carries less load.
 
 ## Code Changed Outside A Phase
 
