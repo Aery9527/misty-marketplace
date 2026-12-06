@@ -31,7 +31,7 @@ from these lookups. MUST NOT assume the tests alone convey the topology.
 3. Refactor while the whole set stays green.
 4. Repeat from step 1 until every test in the frozen set passes.
 5. Run the project's existing related tests as well. Everything green before this phase MUST still be green.
-6. Verify the leaf document's interface links still resolve to real symbols, and correct any that moved during refactoring.
+6. Verify the leaf document's interface links still resolve to real files or symbols, and correct any that moved during refactoring.
 7. Check each relevant parent and dependent returned by the query.
     - For a parent, compare the documented relationships and data flow with what was built. Where an arrow drawn as unimplemented is now built, redraw it as built. Any other difference means the design document is wrong: MUST stop and return to Phase 1.
     - For a dependent leaf, verify the contract still holds and run its own tests. Correct a moved symbol's link. For a dependent bough, verify its concept still gets the capability it describes. For a dependent assembly, verify the topic still gets the outcome it describes.
