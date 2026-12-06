@@ -111,7 +111,7 @@ flowchart TD
 
 ## Line Counting
 
-- Blank lines, headings, frontmatter, and link-only lines all count. The counter leaves out a block only when its opening fence has the form [Cross-Phase Rules](../SKILL.md#cross-phase-rules) require: exactly three backticks in column one with the lower-case `mermaid` info string. A diagram opened by any other fence is counted as ordinary text.
+- Blank lines, headings, frontmatter, and link-only lines all count. The counter leaves out a block only when its opening fence has the form [Cross-Phase Rules](../SKILL.md#cross-phase-rules) require: exactly three backticks in column one with the lower-case `mermaid` info string. A diagram opened by any other fence is counted as ordinary text. The counter reads fence lines as text and does not recognize HTML comments, so MUST NOT write a fence line inside an HTML comment.
 - Count with [count-lines.mjs](../scripts/count-lines.mjs) as below. [Scripts](../SKILL.md#scripts) states how to resolve `<skill-root>` and what the script prints.
 
 ```bash
