@@ -49,6 +49,7 @@ description: >-
 - 文件位置：皆放在 scope 根目錄下的 `docs/` 中，例如 repository 根目錄或 monorepo 中的 submodule 根目錄。
     - 直接放在 `docs/` 的 `forest` 可以將子 `bd` 放進同層資料夾，名稱取自 `forest` 檔名去掉 `.md`。例如 `docs/bd-forest-web.md` 的子 `bd` 可以放在 `docs/bd-forest-web/`。
     - Forest 資料夾只能放該 forest 的 `parts` 直接連到的 `bd` 一般檔案。嚴禁放入子資料夾，空資料夾和排除掃描的資料夾也在此限。
+    - 位於另一個 forest 資料夾內的 forest 沒有自己的資料夾。它在同一 scope 的子 `bd` 直接放在 `docs/`。
     - 沒有被任何 `forest` 連到的 `tree` 直接放在 `docs/`。
 - 角色區分：
     - `forest`：組裝其他 `bd`，描述這些 `bd` 之間成立的事。歸屬它的每份 `sd` 都必須能從其下某份 tree 沿 `parts` 到達。它用在兩種情況：

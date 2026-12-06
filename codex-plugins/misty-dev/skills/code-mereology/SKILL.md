@@ -52,6 +52,7 @@ Design documents define module boundaries and behavior; implementation detail li
 - Location: always the `docs/` at a scope root, e.g. the repository root, or a submodule root in a monorepo.
     - A `forest` directly in `docs/` MAY group its child `bd` in a sibling folder named after its file without `.md`. For example, the children of `docs/bd-forest-web.md` can go into `docs/bd-forest-web/`.
     - The forest folder MUST contain only regular `bd` files linked directly by that forest's `parts`. It MUST NOT contain subdirectories, including empty or excluded directories.
+    - A forest inside another forest's folder has no folder of its own. Its children in the same scope stay directly in `docs/`.
     - A `tree` that no `forest` links to stays directly in `docs/`.
 - Roles:
     - `forest`: assembles other `bd` and describes what holds between them. Every `sd` it owns transitively MUST be reachable from a tree below it through `parts`. It serves two cases:
