@@ -112,14 +112,13 @@ flowchart TD
 - 若目標程式碼尚未存在，該連結是規劃路徑。規劃路徑只是暫時的位置標記，不是介面定義，嚴禁把它當成介面定義使用。
 - 面對規劃路徑時，本階段必須把自己限制在行為邊界、輸入與輸出語意，以及職責歸屬。精確的介面由 Phase 2 在建立最小骨架時產生，並由 Phase 2 在它的確認 gate 之前把連結收斂到真實目標。
 - 每一條規劃連結都必須在其緊接之後標上 `(planned)`：先是一條像 `[OrderValidator](internal/order/validator.go)` 這樣的連結，接著是該標記，中間沒有字元或只有一個半形空格（`U+0020`）。後續讀者因此分得出哪些是承諾、哪些是事實。Phase 2 收斂該連結時會拿掉這個標記。
-- 執行 [list-planned.mjs](../scripts/list-planned.mjs)——與下方計數器同樣位於 `<skill-root>/scripts/`——即可列出一份文件裡還沒兌現的承諾：`node <skill-root>/scripts/list-planned.mjs <file>...`。它接受一份或多份文件路徑，不接受目錄或 repository root。它只認緊跟在 Markdown link 之後的標記，因此散文中出現的同一個詞永遠不會被誤判。
+- 以 [list-planned.mjs](../scripts/list-planned.mjs) 列出一份文件裡還沒兌現的承諾：`node <skill-root>/scripts/list-planned.mjs <file>...`。`<skill-root>` 的推導方式與腳本回報的內容見[腳本](../SKILL_ch.md#腳本)。
 
 ## 行數計算
 
 - 計數行 = 檔案總行數扣除所有 `mermaid` 圍欄區塊的行數（含圍欄）。空行、標題、frontmatter 與純連結行一律計入。
 - Mermaid 區塊必須使用剛好三個反引號與小寫的 `mermaid` 標記，且必須從第一欄開始、前面不得有任何空白。嚴禁使用四個反引號圍欄、波浪號圍欄，也嚴禁把圖縮排放進清單項目或引用區塊——計數器會把其他形式一律讀成一般文字，結果是把行數算高而不是把行數藏起來，而且大型圖表放在容器裡本來就不好讀。
-- 執行本 skill 內的 [count-lines.mjs](../scripts/count-lines.mjs)，傳入一個或多個文件路徑。它會逐檔印出 `<行數>` 與路徑；遇到未關閉的 Mermaid 區塊時以非零狀態碼結束。
-- 腳本位於 `<skill-root>/scripts/count-lines.mjs`，其中 `<skill-root>` 是存放本 skill `SKILL.md` 的目錄——也就是本檔案所在 `references/` 目錄的上一層。必須從本檔案被載入的位置推導出該路徑，嚴禁寫死任何安裝路徑：本 skill 以 plugin 形式分發，會落在宿主安裝它的任何位置。
+- 以 [count-lines.mjs](../scripts/count-lines.mjs) 計數，指令如下。`<skill-root>` 的推導方式與腳本的輸出見[腳本](../SKILL_ch.md#腳本)。
 
 ```bash
 node <skill-root>/scripts/count-lines.mjs path/to/sd-leaf-feature.md

@@ -115,14 +115,13 @@ of the module is described when someone is next working in it.
 - If the target code does not exist yet, the link is a planned path. A planned path is a temporary location marker, not an interface definition — it MUST NOT be treated as one.
 - For planned paths, this phase MUST confine itself to behavior boundaries, input and output semantics, and ownership. The exact interface is created by Phase 2 as part of the minimum skeleton, and Phase 2 resolves the link before its confirmation gate.
 - Every planned link MUST carry `(planned)` immediately after it: a link written as `[OrderValidator](internal/order/validator.go)`, then the marker, with nothing or one ASCII space (`U+0020`) between them. A later reader can then tell a promise from a fact. Phase 2 drops the marker when it resolves the link.
-- Run [list-planned.mjs](../scripts/list-planned.mjs) — the same `<skill-root>/scripts/` directory as the counter below — to list the open promises in a document: `node <skill-root>/scripts/list-planned.mjs <file>...`. It takes one or more document paths, never a directory or the repository root. It reports only a marker that follows a Markdown link, so the word appearing in ordinary prose is never mistaken for one.
+- List the open promises in a document with [list-planned.mjs](../scripts/list-planned.mjs): `node <skill-root>/scripts/list-planned.mjs <file>...`. [Scripts](../SKILL.md#scripts) states how to resolve `<skill-root>` and what the script reports.
 
 ## Line Counting
 
 - Counted lines = total file lines minus every line inside a `mermaid` fenced block, fence lines included. Blank lines, headings, frontmatter, and link-only lines all count.
 - Mermaid blocks MUST use exactly three backticks and the lower-case `mermaid` info string, and MUST start in column one. Four-backtick fences, tilde fences, and diagrams indented inside a list item or blockquote MUST NOT be used — the counter reads anything else as ordinary text, which inflates the count rather than hiding lines from it, and a large diagram reads poorly inside a container anyway.
-- Run [count-lines.mjs](../scripts/count-lines.mjs) from this skill, passing one or more document paths. It prints `<count>` and the path per file, and exits non-zero on a Mermaid block that is never closed.
-- The script lives at `<skill-root>/scripts/count-lines.mjs`, where `<skill-root>` is the directory holding this skill's `SKILL.md` — the parent of the `references/` directory this file sits in. MUST resolve that path from where this file was loaded from, and MUST NOT hard-code an installation path: the skill is distributed as a plugin and lands wherever the host installs it.
+- Count with [count-lines.mjs](../scripts/count-lines.mjs) as below. [Scripts](../SKILL.md#scripts) states how to resolve `<skill-root>` and what the script prints.
 
 ```bash
 node <skill-root>/scripts/count-lines.mjs path/to/sd-leaf-feature.md
