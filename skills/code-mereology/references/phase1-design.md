@@ -109,7 +109,7 @@ of the module is described when someone is next working in it.
 - The 300-line limit and the split procedure apply to it unchanged. A split is not the second document forbidden above: each child takes the marker only where behavior of its own is still undescribed, and the promoted bough carries none, because it describes composition rather than behavior.
 - MUST leave `parts` and `depends` empty. Its role is to record the capabilities it provides to dependents. This keeps a partial leaf from expanding into the internal dependencies of a legacy system.
 - When introducing a partial leaf, add a `parts` edge from the existing tree or bough that directly assembles it, if one exists in its scope. MUST NOT create an owner solely to introduce a partial leaf.
-- Extend the partial leaf in Phase 1 when Phase 2 needs an excluded capability. Remove the marker when the final capability is described. On removal or promotion, keep its existing direct parent or select its one owning tree or bough under the [partial leaf conversion rules](../SKILL.md#module-layer-sd-documents). Verify the whole `parts` path from a `bd` in this phase.
+- Extend the partial leaf in Phase 1 when Phase 2 needs an excluded capability. Remove the marker when the final capability is described. On removal or promotion, keep its existing direct parent or select its one owning tree or bough under the [partial leaf conversion rules](../SKILL.md#module-layer-sd-documents). The no-option check in [Exit Artifacts](#exit-artifacts) verifies the whole `parts` path from a `bd`.
 
 ## Interface Links
 

@@ -1,6 +1,6 @@
 # code-mereology
 
-- A development workflow whose only specification document is a design document.
+- A development workflow in which design documents define module boundaries and behavior, and tests hold the specification: the confirmed concrete examples.
 - Its durable outputs are tests, implementation code, and an optional performance record.
 - It takes its name from mereology, the study of part-whole relations. The difference between a module being part of something and merely depending on it runs through its entire document model.
 
@@ -182,7 +182,7 @@ flowchart TD
 
 ## Decisions Worth Knowing
 
-- **Frozen examples live only in tests.** A deferred entry may carry provisional examples as proposal input, but Phase 2 revalidates them and writes the confirmed cases as failing tests. That entry is then deleted rather than becoming a second source of truth.
+- **Frozen examples live only in tests.** A deferred entry may carry provisional examples as proposal input, but Phase 2 revalidates them and writes the confirmed cases as failing tests. The entry stays until its work is delivered, the required tests are green, and the affected documents are verified. It is then deleted in the same change rather than becoming a second source of truth.
 - **Deferred plans are intent, not specification.** They may remain unlinked and wait until the user chooses to execute them. Execution still passes through the normal design and test gates; once the work and design documents agree, the entry is deleted.
 - **A plan entry leads with why, not just what.** A design document keeps attracting change requests after delivery, so one plan file may hold several `---`-separated entries recorded at different times. Each opens with the requirement that prompted it — the delta alone can't tell a later reader whether it's still worth doing once the situation behind it is forgotten.
 - **A design document is capped at 300 lines, diagrams excluded.** Going over means the module carries too much responsibility. The only response is to split it into smaller modules. Compressing the module's information to fit the limit is forbidden.
@@ -207,8 +207,8 @@ flowchart TD
     - [Phase 3 — Implementation](references/phase3-tdd.md)
     - [Phase 4 — Performance Verification](references/phase4-benchmark.md)
 - The bundled scripts:
-    - [count-lines.mjs](scripts/count-lines.mjs) checks the line limit.
-    - [list-planned.mjs](scripts/list-planned.mjs) finds links to targets that do not exist yet.
+    - [count-lines.mjs](scripts/count-lines.mjs) counts the lines the limit applies to.
+    - [list-planned.mjs](scripts/list-planned.mjs) lists the links marked `(planned)`.
     - [list-plans.mjs](scripts/list-plans.mjs) finds deferred plans.
     - [list-relations.mjs](scripts/list-relations.mjs) validates the document graph and queries links and tags.
 

@@ -64,7 +64,7 @@ description: >-
     - Partial leaf：partial 是 leaf 的屬性，不是另一種角色，檔名仍是 `sd-leaf-`。詳見 [partial leaf](references/phase1-design_ch.md#partial-leaf)。
         - 已經實作且沒有 `sd` 的模組，有新功能依賴它時，可以先以 partial leaf 進場。它只描述目前需要的能力。
         - 必須用 `code-mereology-partial` 標記列出已涵蓋的能力。Phase 2 嚴禁用它為未涵蓋的能力定規格。
-        - 移除標記或升格為 bough 時，保留既有的直接 `parts` 上層。原無上層時，將結果接到直接組裝它的唯一 tree 或 bough。在同一次 Phase 1 確認從 `bd` 沿 `parts` 可達。需要新增上層時，請使用者確認其職責，範圍只涵蓋本次轉換。
+        - 移除標記或升格為 bough 時，保留既有的直接 `parts` 上層。原無上層時，將結果接到直接組裝它的唯一 tree 或 bough。在同一次 Phase 1 以[查詢與啟用](#查詢與啟用)的無選項檢查確認從 `bd` 沿 `parts` 可達。需要新增上層時，請使用者確認其職責，範圍只涵蓋本次轉換。
 - 後綴區分：
     - `plan`：放在既有 `sd` 旁邊的暫存延後變更計畫。它描述預計日後執行的工作，不是規格也不是文件圖節點，可以完全不被其他文件連結。它靠 plan search 被發現，不靠文件圖走訪。它不受行數上限限制，因為那條上限衡量的是設計的認知負擔。
     - `perf`：Phase 4 寫在被量測程式碼旁邊的效能紀錄。它記錄的是某次量測到的事實，而不是系統如何組裝，因此不屬於文件關係圖，任何階段都不會走進它。它不受行數上限限制，因為那條上限衡量的是設計的認知負擔，而它是量測結果的紀錄。
@@ -114,7 +114,7 @@ description: >-
     - `sd` 之間的 `depends` 可以跨 scope。
     - Root `bd` 可依賴其他 root `bd` 或 submodule `bd`。Submodule `bd` 可依賴同一或其他 submodule 的 `bd`，嚴禁依賴 root `bd`。
 - `parts` 必須列出文件圖中的下一層實際節點。詳見[組裝文件撰寫規則](references/phase1-design_ch.md#撰寫規則--組裝文件)。
-- 腳本驗證每份文件與每個規劃中目標的檔名都寫出角色、角色與文件的 `parts` 及 partial 標記相符、`depends` 兩端是同一種檔案、leaf 只依賴 leaf、partial leaf 沒有宣告 `depends`，以及 `parts` 與 `depends` 都沒有循環相依。腳本依正規化目標路徑檢查每個目標最多只有一個直接 `parts` 上層，包含規劃中的目標。腳本也依照上方的資料夾規則檢查每個受掃描 forest 資料夾的所有直屬項目。Phase 1 核對腳本不檢查的部分：每條連結的 scope、`bd` 之間的依賴，以及 `depends` 沒有連到沿 `parts` 的上下層。
+- 腳本驗證每份文件與每個規劃中目標的檔名都寫出角色、角色與文件的 `parts` 及 partial 標記相符、`depends` 兩端是同一種檔案、leaf 只依賴 leaf、partial leaf 沒有宣告 `depends`，以及 `parts` 與 `depends` 都沒有循環相依。腳本依正規化目標路徑檢查每個目標最多只有一個直接 `parts` 上層，包含規劃中的目標。腳本驗證每份一般 `sd` 都能從 `bd` 沿 `parts` 到達，且每份 partial leaf 都有來自另一份文件的 `parts` 或 `depends`。腳本也依照上方的資料夾規則檢查每個受掃描 forest 資料夾的所有直屬項目。Phase 1 核對腳本不檢查的部分：每條連結的 scope、`bd` 之間的依賴，以及 `depends` 沒有連到沿 `parts` 的上下層。
 
 ### 查詢與啟用
 
