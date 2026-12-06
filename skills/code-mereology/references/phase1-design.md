@@ -56,7 +56,7 @@ This section plans the graph — which nodes exist and which edges join them. No
 - In Mermaid labels, MUST escape literal `<` and `>` as `#lt;` and `#gt;` so the renderer displays them as text.
 - MUST NOT sink into how any single module behaves internally — that belongs to the `sd-*.md` it links to. A `bd-*.md` explaining one module's rules has become a design document in the wrong place.
 - A forest and its child assemblies divide the content as follows:
-    - The forest MUST describe only what holds between its children: what each child is, how the children relate and depend on each other, and which code each child covers, e.g. by folder, so a reader can choose the child for the code at hand.
+    - The forest MUST describe only what holds between its children: what each child is, how the children relate and depend on each other, and which code each child covers, e.g. by folder, so a reader can choose the child for the code at hand. It also describes the outcomes its own `depends` declares.
     - The forest MUST also name the code of its subject that no child covers and that has no design document, e.g. an entry point or build configuration, and state which documents to read before changing it.
     - Each child is the assembly of its own group and follows the rules of this section.
     - Each rule MUST be written in full in one document only: the forest for a rule on how the children relate, a child for a rule on what its group holds.
