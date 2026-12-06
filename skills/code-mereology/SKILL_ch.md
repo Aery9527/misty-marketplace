@@ -87,8 +87,8 @@ description: >-
 
 - H1 用 `# `，之前可有 frontmatter 與空行。H1 到第一個 `## ` 標題或檔尾之間只含空行、緊接 H1 的選用 partial 標記，以及標頭區塊。區塊必須依序包含 `parts`、`depends`、`tags`，各出現一次。無值的鍵留空。
 - 每個 `parts` 或 `depends` 項目必須有一個 Markdown inline link，並在 `: ` 後寫一行說明，嚴禁包含 tab。`parts` 說明目標扮演的角色，`depends` 說明所需能力或結果。規劃中的文件還不存在時，在連結與冒號間加上[跨階段規則](#跨階段規則)定義的 `(planned)` 標記。
-- 關係連結必須符合固定形式：單行的 inline link，沒有 title，label 不含方括號，目標不含空白或括號。
-- 區塊內的 link label 必須唯一。同一來源、關係型別及目標只宣告一次。目標使用相對於來源且大小寫正確的正斜線路徑。目標必須在掃描範圍內，嚴禁絕對路徑、查詢字串及 fragment。
+- 關係連結必須符合固定形式：單行的 inline link，沒有 title，label 不可為空且不含方括號，目標不含空白或括號。
+- 區塊內的 link label 必須唯一。同一來源、關係型別及目標只宣告一次。目標使用相對於來源且大小寫正確的正斜線路徑。腳本照字面讀取目標，因此嚴禁用角括號包住它或做 percent-encoding。目標必須在掃描範圍內，嚴禁絕對路徑、查詢字串及 fragment。
 - 指向本 repo 另一份設計或組裝文件的連結必須在標頭使用其檔案路徑。正文嚴禁連到該檔案或其 fragment。腳本只找得到正文的 inline link，因此指向這類文件的 reference-style link 必須靠審查找出。正文改用字面完全相同的 `*label*` 提及該文件。不在標頭中的文件，必須以純文字稱呼，因為腳本會拒絕不符合任何標頭 label 的正文斜體；嚴禁只為了提及而新增關係。斜體專用於這些提及，其他強調用粗體。嚴禁用底線表示斜體或對 label 疊加粗體。Label 開頭或結尾是標點時，該側 `*` 的外側必須是空白、標點或行首行尾。否則 Markdown 不會將該提及渲染成斜體，腳本也不會檢查它。正文可保留程式碼、同檔標題、外部連結及 `sd-*-plan.md` 或 `sd-*-perf.md` 旁檔連結。
 - 在 `tags` 行以逗號分隔的 inline code 宣告自身適用的 tag，每個只寫一次。有效 tag 取本身宣告與唯一 `parts` 祖先鏈的聯集。同一 tag 在本地與祖先皆有宣告時，只輸出一次，視為本地宣告。`depends` 和規劃中的邊不傳遞 tag。
 - 全庫共用的 code-mereology 設定寫在 repository 根目錄的 `docs/code-mereology.json`，monorepo 也只用這一份。選用的 `tags` 物件將名稱對應到描述。名稱是以連字號分隔的一到三段小寫英文字母或數字。每個宣告的 tag 必須在表中，表中的每個 tag 必須至少由一份受掃描文件宣告。選用的 `exclude` 清單列出已存在且相對於 root 的目錄，大小寫必須正確並使用正斜線。腳本略過這些目錄及其子樹。設定檔不存在時，tag 表與排除清單視為空。
@@ -123,10 +123,10 @@ description: >-
 ### 查詢與啟用
 
 ```text
-node <skill-root>/scripts/list-relations.mjs [-a <文件> [-f <關係>] [-d <深度>]] [-t <tag>] <repository-root>
+node <skill-root>/scripts/list-relations.mjs [-a <文件> [-f <關係>] [-d <深度>]] [-t <tag>] [<repository-root>]
 ```
 
-- 流程內查詢必須明確傳入整個 repository 的根目錄。`-a` 的文件相對於目前目錄。`-f` 可組合 `p` 上層、`c` 下層、`d` 依賴目標和 `u` 依賴者，預設 `pcdu`。`-d` 接受正整數，預設 `1`，用 `a` 表示不限深度。
+- 根目錄預設為目前目錄；流程內查詢必須明確傳入整個 repository 的根目錄。`-a` 的文件相對於目前目錄。`-f` 可組合 `p` 上層、`c` 下層、`d` 依賴目標和 `u` 依賴者，每個字母最多出現一次，預設 `pcdu`。`-d` 接受正整數，預設 `1`，用 `a` 表示不限深度。
 - `-t` 依有效 tag 列出候選文件。用 `-a` 查候選文件的關係。兩個選項都省略時，輸出全部宣告的關係與 tag。嚴禁同時使用 `-a` 與 `-t`。
 - 兩項查詢有名稱，供其他章節引用。祖先查詢是 `-a <文件> -f p -d a <repository-root>`：該文件的所有 `parts` 祖先。依賴者查詢是 `-a <文件> -f u <repository-root>`：它的直接依賴者。
 - 輸出為 TSV。邊的欄位依序是來源、`parts` 或 `depends`、目標、說明、選用的 `planned`。反向查詢保留原來源與目標。Tag 欄位依序是文件、`tag`、名稱、選用的 `inherited`。
@@ -167,8 +167,8 @@ Why: <促成下一筆條目的原因>
 - 每支腳本都以 `node <skill-root>/scripts/<名稱> <參數>` 執行。Exit code `0` 表示執行成功。各腳本何時回傳 `1` 或 `2`，寫在下方各項。
     - [list-relations.mjs](scripts/list-relations.mjs)：驗證文件關係圖，並回答關係與 tag 查詢。參數、輸出與 exit code 見[查詢與啟用](#查詢與啟用)。它驗證什麼、哪些改由 Phase 1 核對，見[文件屬性](#文件屬性)的最後一項。
     - [count-lines.mjs](scripts/count-lines.mjs) `<file>...`：逐檔印出計數行、tab 與路徑。有檔案無法計數時回傳 `1`，例如 Mermaid 區塊未關閉；沒有傳入檔案時回傳 `2`。它只計數，exit code `0` 不代表文件在上限內。
-    - [list-planned.mjs](scripts/list-planned.mjs) `<file>...`：對每條後面接著 `(planned)` 的單行 inline link，只要 label 不含方括號，且括號內只有非空的目標，沒有 title、空白或右括號，就印出 `<file>:<line>`、tab 與目標。有檔案無法讀取時回傳 `1`，傳入目錄也算；沒有傳入檔案時回傳 `2`。它只比對形狀：inline code 內的這種連結也會列出，且不檢查目標是否存在。
-    - [list-plans.mjs](scripts/list-plans.mjs) `[<path>...]`：印出它在指定目錄之下走訪到的每份 `sd-*-plan.md`，以及直接指定且檔名符合的檔案；沒有指定路徑時搜尋目前目錄。路徑不存在或無法讀取時回傳 `1`，不會回傳 `2`。從指定目錄往下走訪時，它略過其下的 `.git`、`.hg`、`.svn`、`.worktree` 與目錄連結。它不套用 `exclude`。
+    - [list-planned.mjs](scripts/list-planned.mjs) `<file>...`：對每段形狀像 inline link、且同一行後面接著 `(planned)` 的文字（兩者之間可有任意空白），只要 label 不含方括號，且括號內只有非空的目標，沒有 title、空白或右括號，就印出 `<file>:<line>`、tab 與目標。有檔案無法讀取時回傳 `1`，傳入目錄也算；沒有傳入檔案時回傳 `2`。它只比對形狀：inline code 內或跳脫方括號之後的這種文字也會列出，且不檢查目標是否存在。
+    - [list-plans.mjs](scripts/list-plans.mjs) `[<path>...]`：印出它在指定目錄之下走訪到的每份 `sd-*-plan.md`，以及直接指定且檔名符合的檔案；沒有指定路徑時搜尋目前目錄。指定的路徑不存在，或走訪到的目錄無法列出時回傳 `1`，不會回傳 `2`。它不會開啟所列出的檔案。從指定目錄往下走訪時，它略過其下的 `.git`、`.hg`、`.svn`、`.worktree` 與目錄連結。它不套用 `exclude`。
 
 ## 跨階段規則
 
