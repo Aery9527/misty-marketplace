@@ -128,7 +128,7 @@ flowchart TD
 node <skill-root>/scripts/count-lines.mjs path/to/sd-leaf-feature.md
 ```
 
-- 每次撰寫與每次修改之後都必須重新計數。
+- 何時計數與如何判定結果，見[跨階段規則](../SKILL_ch.md#跨階段規則)。
 
 ## 切分程序
 
@@ -180,4 +180,4 @@ node <skill-root>/scripts/count-lines.mjs path/to/sd-leaf-feature.md
 - 路徑上每一份 `bd-*.md` 都有最新的 `parts`，Mermaid 圖符合目前的角色類型與關係規則。使用者已逐一確認各層文件。
 - 路徑上任何一條邊都不再帶有 `(planned)` 標記——每一個規劃中的節點都已存在。把路徑上的每份文件都傳給 [list-planned.mjs](../scripts/list-planned.mjs) 驗證，可以一次全部傳入：指向 `.md` 文件的項目必須已經消失，指向程式碼的項目則會留到 Phase 2 把介面建出來為止。
 - 交付新模組行為的每條組成路徑都終止於經確認的 leaf，供 Phase 2 使用。為既有依賴而記錄的 partial leaf 在本階段完成。
-- 在 repository 根目錄執行沒有查詢選項的 [list-relations.mjs](../scripts/list-relations.mjs) 並通過檢查。失敗時依[查詢與啟用](../SKILL_ch.md#查詢與啟用)處理。
+- 在 repository 根目錄執行沒有查詢選項的 [list-relations.mjs](../scripts/list-relations.mjs) 並通過檢查，也就是[跨階段規則](../SKILL_ch.md#跨階段規則)要求在最後一步修改後執行的檢查。失敗時依[查詢與啟用](../SKILL_ch.md#查詢與啟用)處理。

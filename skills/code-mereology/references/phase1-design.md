@@ -131,7 +131,7 @@ of the module is described when someone is next working in it.
 node <skill-root>/scripts/count-lines.mjs path/to/sd-leaf-feature.md
 ```
 
-- MUST count after every write and every revision.
+- [Cross-Phase Rules](../SKILL.md#cross-phase-rules) state when to count and how to judge the result.
 
 ## Split Procedure
 
@@ -184,4 +184,4 @@ Walk the planned graph downward, one node at a time. All writing happens here, a
 - Every `bd-*.md` on the path has current `parts` and a Mermaid diagram reflecting the current roles and relationship rules. The user has confirmed each document at its level.
 - No `(planned)` marker left on any edge along the path — every planned node now exists. Verify by passing every document along the path to [list-planned.mjs](../scripts/list-planned.mjs), all in one call if convenient: entries pointing at a `.md` document MUST be gone, while entries pointing at code stay until Phase 2 builds the interface.
 - Each composition path that delivers new module behavior ends in a confirmed leaf for Phase 2. A partial leaf documenting an existing dependency is complete for this phase.
-- [list-relations.mjs](../scripts/list-relations.mjs) passes at the repository root with no query options. Follow [Query and Adoption](../SKILL.md#query-and-adoption) on failure.
+- The no-option [list-relations.mjs](../scripts/list-relations.mjs) check passes at the repository root, as [Cross-Phase Rules](../SKILL.md#cross-phase-rules) require after the last edit. Follow [Query and Adoption](../SKILL.md#query-and-adoption) on failure.
