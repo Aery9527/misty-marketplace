@@ -160,7 +160,7 @@ Walk the planned graph downward, one node at a time. All writing happens here, a
 7. Stop descending at a leaf: a node that describes concrete module behavior rather than composition and stays within the line limit.
 
 - As each node is written, update the header entries that reference it and remove `(planned)` from links whose target now exists. Update assembly diagrams only when role types or relationship rules change. Keep module diagrams consistent with their leaf or bough role.
-- A partial leaf is written and confirmed in the same run as the leaf that depends on it. It is reached through that dependency rather than by descending from a parent, and that MUST NOT leave it unconfirmed — the user has to agree it describes the existing code correctly.
+- A partial leaf is written and confirmed in the same run as the document that depends on it. It is reached through that dependency rather than by descending from a parent, and that MUST NOT leave it unconfirmed — the user has to agree it describes the existing code correctly.
 - Declare locally applicable tags. Add each new tag and its description to the repository's `docs/code-mereology.json` and confirm it with the user along with the documents. Remove a tag from the table when its last declaration is removed.
 
 ## Exit Artifacts
