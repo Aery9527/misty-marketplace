@@ -132,7 +132,7 @@ node <skill-root>/scripts/list-relations.mjs [-a <文件> [-f <關係>] [-d <深
 - 兩項查詢有名稱，供其他章節引用。祖先查詢是 `-a <文件> -f p -d a <repository-root>`：該文件的所有 `parts` 祖先。依賴者查詢是 `-a <文件> -f u <repository-root>`：它的直接依賴者。
 - 輸出為 TSV。邊的欄位依序是來源、`parts` 或 `depends`、目標、說明、選用的 `planned`。反向查詢保留原來源與目標。Tag 欄位依序是文件、`tag`、名稱、選用的 `inherited`。
 - 有查詢選項時，腳本仍驗證掃描範圍內所有文件。文件或設定檔錯誤回傳 `1`，參數錯誤回傳 `2`，驗證通過回傳 `0`。腳本先檢查選項語法，再檢查設定檔，最後檢查 `-a` 與 `-t` 的值；回傳值由最先失敗的一項決定。
-- 採用本流程前，從實際 repository root 執行沒有查詢選項的 [list-relations.mjs](scripts/list-relations.mjs) 並確認通過。與原始文件重複的生成副本必須排除。
+- 採用本流程前，以實際的 repository root 為對象執行沒有查詢選項的 [list-relations.mjs](scripts/list-relations.mjs) 並確認通過。與原始文件重複的生成副本必須排除。
 - 有缺少標頭或檔名沒有寫出角色的文件時，必須停下並列出檔案，由使用者決定是否遷移。使用者授權這項遷移後，或必須遷移擁有多個 `parts` 上層的目標時，載入[採用與遷移](references/adoption_ch.md)。
 - 影響查詢必須回傳 `0`，才可把 stdout 當成完整結果。非零時，stdout 只供診斷。先修正本次編輯造成的錯誤再重跑。遇到任務範圍外的錯誤，或在階段之外發現既有錯誤，必須停止並回報。Phase 1 依既有 gate 修正範圍內錯誤。Phase 3 發現範圍內的既有圖錯誤時，退回 Phase 1。Phase 3 依程式碼修正既有 partial leaf 契約的例外仍適用。
 
