@@ -20,9 +20,8 @@ Verify all three, and go back where they say rather than proceeding anyway:
 ## Why Tests Are The Medium
 
 The tests and the unimplemented skeleton this phase writes are the
-specification, not the implementation. Writing the SBE into a document would
-restate what the tests already state and then drift from them. The gate closing
-this phase is the gate before development starts.
+specification, not the implementation. The gate closing this phase is the gate
+before development starts.
 
 ## Workflow
 

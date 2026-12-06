@@ -12,7 +12,7 @@ description: >-
 
 # Code Mereology
 
-Design documents define module boundaries and behavior; implementation detail lives in code alone. A confirmed design document becomes concrete SBE examples, those examples are written as failing tests, and those tests drive the code. The tests are the only home of the specification — it MUST NOT be duplicated into a document.
+Design documents define module boundaries and behavior; implementation detail lives in code alone. A confirmed design document becomes concrete SBE examples, those examples are written as failing tests, and those tests drive the code. The tests are the only home of the specification — it MUST NOT be duplicated into a document, where it would restate the tests and then drift from them.
 
 ## Phase Routing
 
