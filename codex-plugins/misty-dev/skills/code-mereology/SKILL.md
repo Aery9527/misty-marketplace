@@ -72,7 +72,7 @@ Design documents define module boundaries and behavior; implementation detail li
         - A module that is already implemented and has no `sd` MAY enter as a partial leaf when something new depends on it. It describes only the capabilities needed so far.
         - It MUST carry the `code-mereology-partial` marker listing covered capabilities. Phase 2 MUST NOT use it for an excluded capability.
 - Suffixes:
-    - `plan`: a temporary deferred-change plan beside the existing `sd`. It describes work expected to happen later, is not a specification or graph node, and MAY remain unlinked from every other document. Discovery comes from the plan search, not graph traversal.
+    - `plan`: a temporary deferred-change plan beside the existing `sd`. It describes work expected to happen later and is not a specification or a graph node. See [Deferred Change Plans](#deferred-change-plans).
     - `perf`: the performance record Phase 4 writes beside the code it measured. It records what was measured once, not how the system is put together, so it is not part of the document graph and no phase walks into it.
 
 ### Content Rules
