@@ -204,6 +204,18 @@ test('list-planned prints the file, the line, and the target', () => {
   });
 });
 
+test('list-planned rejects a directory by name and goes on to the next file', () => {
+  withDirectory((directory) => {
+    write(directory, 'sd-a.md', '[A](a.md) (planned)\n');
+
+    const listed = run('list-planned.mjs', ['.', 'sd-a.md'], directory);
+
+    assert.equal(listed.stdout, 'sd-a.md:1\ta.md\n');
+    assert.equal(listed.stderr, 'ERROR .: expected a document file, got a directory\n');
+    assert.equal(listed.status, 1);
+  });
+});
+
 test('list-plans finds the plans below a directory, ordered without regard to case', () => {
   withDirectory((directory) => {
     write(directory, 'sd-B-plan.md', '');
@@ -241,6 +253,9 @@ test('list-plans searches the current directory by default and prints each plan 
     assert.equal(repeated.status, 1);
   });
 });
+
+// Tree 必須有 parts 或 depends；不檢驗關係的測試用這條規劃中的組成當作最小內容。
+const PLANNED_PART = '[模組](sd-leaf-module.md) (planned): 規劃中';
 
 /**
  * 建立有固定鍵順序的關係文件。
@@ -362,25 +377,44 @@ test('list-relations 掃描名稱以 plan 或 perf 結尾的組裝文件，並�
   });
 });
 
-test('list-relations 驗證繼承、合併上層 tag，並維持診斷行號', () => {
+test('list-relations 拒絕兩個直接上層，搬移後保留本地 tag 並重新計算繼承', () => {
   withDirectory(directory => {
     const files = relationExample(directory);
     const rows = 'service/table/rows/sd-leaf-table-rows.md';
     write(directory, rows, files[rows].replace('- `tags`:', '- `tags`: `backend`'));
     let result = relations(directory, ['-a', rows, '-f', 'u']);
-    assert.equal(result.status, 1);
-    assert.equal(result.stderr, 'ERROR ' + rows + ':7: tag "backend" is inherited from docs/bd-tree-backend-layers.md\n');
-    write(directory, rows, files[rows]);
+    assert.deepEqual(result, { status: 0, stderr: '', stdout: rows + '\ttag\tbackend\n' + rows + '\ttag\tpersistence\tinherited\n' });
+    assert.ok(relations(directory, ['-t', 'backend']).stdout.split('\n').includes(rows + '\ttag\tbackend'));
     write(directory, 'docs/bd-tree-orders.md', relationDocument({
       parts: ['[資料列](../' + rows + '): 讀寫訂單資料'], tags: ['search'],
     }));
-    result = relations(directory, ['-a', rows, '-f', 'u']);
-    assert.deepEqual(result, { status: 0, stderr: '', stdout: ['backend', 'persistence', 'search']
-      .map(tag => rows + '\ttag\t' + tag + '\tinherited\n').join('') });
+    const table = 'service/table/sd-bough-table.md';
+    result = relations(directory);
+    assert.equal(result.status, 1);
+    assert.equal(result.stderr, 'ERROR ' + rows + ': multiple parts parents: docs/bd-tree-orders.md, ' + table + '\n');
+    write(directory, table, files[table].split('\n').filter(line => !line.includes('rows/sd-leaf-table-rows.md')).join('\n'));
+    assert.deepEqual(relations(directory, ['-a', rows, '-f', 'u']), {
+      status: 0, stderr: '', stdout: rows + '\ttag\tbackend\n' + rows + '\ttag\tsearch\tinherited\n',
+    });
+    write(directory, table, files[table]);
     fs.unlinkSync(path.join(directory, 'docs/bd-tree-orders.md'));
     const query = 'service/query/sd-leaf-query.md';
     write(directory, query, files[query].replace('- `tags`: `search`', '- `tags`:'));
     assert.equal(relations(directory).stderr, 'ERROR docs/code-mereology.json: tag "search" is not declared by any document\n');
+  });
+});
+
+test('list-relations 依正規化路徑驗證尚未建立的組件只有一個上層', () => {
+  withDirectory(directory => {
+    const target = 'modules/sd-leaf-risk.md';
+    for (const name of ['a', 'b', 'c']) {
+      write(directory, 'docs/bd-tree-' + name + '.md', relationDocument({
+        parts: ['[風控](../' + (name === 'b' ? './' : '') + target + ') (planned): 交付風險判定'],
+      }));
+    }
+    const result = relations(directory);
+    assert.equal(result.status, 1);
+    assert.equal(result.stderr, 'ERROR ' + target + ': multiple parts parents: docs/bd-tree-a.md, docs/bd-tree-b.md, docs/bd-tree-c.md\n');
   });
 });
 
@@ -390,6 +424,12 @@ test('list-relations 驗證普通文件的組成路徑及 partial leaf 的例外
     const table = 'service/table/sd-bough-table.md';
     const rows = 'service/table/rows/sd-leaf-table-rows.md';
     const query = 'service/query/sd-leaf-query.md';
+    write(directory, rows, relationDocument({ partial: true }));
+    assert.equal(relations(directory).status, 0);
+    write(directory, rows, files[rows]);
+    const converted = relations(directory, ['-a', rows, '-f', 'p']);
+    assert.equal(converted.status, 0);
+    assert.ok(converted.stdout.includes(table + '\tparts\t' + rows + '\t'));
     write(directory, table, files[table].split('\n').filter(line => !line.includes('rows/sd-leaf-table-rows.md')).join('\n'));
     assert.match(relations(directory).stderr, /sd-leaf-table-rows\.md: .*not reachable/);
     write(directory, query, relationDocument({ depends: ['[資料列](../table/rows/sd-leaf-table-rows.md): 提供資料'], tags: ['search'] }));
@@ -502,7 +542,7 @@ test('list-relations 驗證設定結構與排除路徑', () => {
 
 test('list-relations 略過目錄連結及版本控制與暫存工作目錄', context => {
   withDirectory(directory => {
-    write(directory, 'real/bd-tree-topic.md', relationDocument());
+    write(directory, 'real/bd-tree-topic.md', relationDocument({ parts: [PLANNED_PART] }));
     for (const folder of ['.git', '.hg', '.svn', '.worktree']) write(directory, folder + '/bd-tree-bad.md', '沒有區塊');
     const alias = path.join(directory, 'directory-link');
     try {
@@ -512,7 +552,9 @@ test('list-relations 略過目錄連結及版本控制與暫存工作目錄', co
       context.skip('無法建立目錄連結：' + error.message);
       return;
     }
-    assert.deepEqual(relations(directory), { status: 0, stdout: '', stderr: '' });
+    assert.deepEqual(relations(directory), {
+      status: 0, stdout: 'real/bd-tree-topic.md\tparts\treal/sd-leaf-module.md\t規劃中\tplanned\n', stderr: '',
+    });
     assert.equal(relations(directory, ['-a', 'directory-link/bd-tree-topic.md']).status, 2);
     write(directory, 'docs/code-mereology.json', '{"exclude":["directory-link"]}');
     assert.equal(relations(directory).status, 1);
@@ -568,7 +610,8 @@ test('list-relations 回報依賴環與組成環，依最短距離走訪且每�
     write(directory, 'modules/sd-bough-a.md', relationDocument({ parts: ['[B](sd-bough-b.md): 組成', '[C](sd-leaf-c.md): 組成'], tags: ['cyclic'] }));
     write(directory, 'modules/sd-bough-b.md', relationDocument({ parts: ['[A](sd-bough-a.md): 組成'] }));
     for (const name of ['c', 'e']) write(directory, 'modules/sd-leaf-' + name + '.md', relationDocument());
-    const stderr = 'ERROR modules/sd-bough-a.md:3: parts cycle: modules/sd-bough-a.md -> modules/sd-bough-b.md -> modules/sd-bough-a.md\n';
+    const stderr = 'ERROR modules/sd-bough-a.md: multiple parts parents: docs/bd-tree-cycle.md, modules/sd-bough-b.md\n'
+      + 'ERROR modules/sd-bough-a.md:3: parts cycle: modules/sd-bough-a.md -> modules/sd-bough-b.md -> modules/sd-bough-a.md\n';
     for (const [name, stdout] of Object.entries({
       'leaf-c': '', 'leaf-e': 'modules/sd-leaf-e.md\ttag\thealthy\tinherited\n', 'bough-a': 'modules/sd-bough-a.md\ttag\tcyclic\n',
     })) {
@@ -648,7 +691,7 @@ test('list-relations 依實際 Markdown 語法檢查正文連結與斜體', () =
       ['[目標](sd-leaf-target&period;md)', 'design document link'],
       ['[目標](<sd-leaf-target.md> "title")', 'design document link'],
       ['[目標](dir(a(b))/sd-leaf-target.md)', 'design document link'],
-      ['*unknown\nlabel*', 'unknown label'],
+      ['*unknown\nlabel*', 'unknown label "unknown label" in body emphasis; name a document absent from the header in plain text, and use bold for other emphasis\n'],
       ['_unknown_label_', 'unsupported emphasis'],
       ['**有粗體的 *目標* 在這裡**', 'unsupported emphasis'],
     ];
@@ -930,6 +973,16 @@ test('list-relations 對舊角色檔名回報現行前綴', () => {
   });
 });
 
+test('list-relations 接受只靠其他主題交付成果的 tree', () => {
+  withDirectory(directory => {
+    write(directory, 'docs/bd-tree-report.md', relationDocument({ depends: ['[帳務](bd-tree-ledger.md): 提供對帳結果'] }));
+    write(directory, 'docs/bd-tree-ledger.md', relationDocument({ parts: ['[分錄](../sd-leaf-entry.md) (planned): 規劃中'] }));
+    const result = relations(directory);
+    assert.equal(result.stderr, '');
+    assert.equal(result.status, 0);
+  });
+});
+
 test('list-relations 拒絕與組成或 partial 標記不符的角色', () => {
   withDirectory(directory => {
     const valid = {
@@ -954,6 +1007,7 @@ test('list-relations 拒絕與組成或 partial 標記不符的角色', () => {
         /^ERROR docs\/bd-tree-backend\.md:5: a tree links to module documents only$/m],
       ['sd-bough-service.md', { parts: ['[讀取](sd-leaf-reader.md): 組成', '[主題](docs/bd-tree-future.md) (planned): 規劃中'] },
         /^ERROR sd-bough-service\.md:5: a bough links to module documents only$/m],
+      ['docs/bd-tree-backend.md', {}, /^ERROR docs\/bd-tree-backend\.md:3: a tree must have parts or depends$/m],
       ['sd-bough-service.md', {}, /^ERROR sd-bough-service\.md:3: a bough must have parts$/m],
       ['sd-bough-service.md', { partial: true, parts: ['[讀取](sd-leaf-reader.md): 組成'] },
         /^ERROR sd-bough-service\.md: only a leaf can carry the partial marker$/m],
@@ -976,6 +1030,7 @@ test('list-relations 拒絕與組成或 partial 標記不符的角色', () => {
 test('list-relations 略過巢狀程式碼並保留列表、引用和後續正文的診斷', () => {
   withDirectory(directory => {
     const file = 'bd-tree-topic.md';
+    const parts = [PLANNED_PART];
     const sample = '[範例](sd-leaf-example.md) *示例*';
     const body = [
       '- 父層', '', '    - 範例', '', '        ~~~text', '        ' + sample, '        ~~~', '',
@@ -984,13 +1039,15 @@ test('list-relations 略過巢狀程式碼並保留列表、引用和後續正�
       '\t' + sample, '',
       '正文。',
     ];
-    write(directory, file, relationDocument({ body: body.join('\n') }));
-    assert.deepEqual(relations(directory), { status: 0, stdout: '', stderr: '' });
+    write(directory, file, relationDocument({ parts, body: body.join('\n') }));
+    assert.deepEqual(relations(directory), {
+      status: 0, stdout: 'bd-tree-topic.md\tparts\tsd-leaf-module.md\t規劃中\tplanned\n', stderr: '',
+    });
 
     const bad = '[禁止](sd-leaf-example.md)';
     body[8] = '    - ' + bad;
     body[17] = bad;
-    const withLinks = relationDocument({ body: body.join('\n') });
+    const withLinks = relationDocument({ parts, body: body.join('\n') });
     write(directory, file, withLinks);
     const actual = relations(directory);
     const expected = withLinks.split('\n').flatMap((line, index) => line.includes(bad)
@@ -999,7 +1056,7 @@ test('list-relations 略過巢狀程式碼並保留列表、引用和後續正�
     assert.equal(actual.stderr, expected);
 
     for (const prefix of [['- 範例', '', '    ~~~text', '    ' + sample], ['> ~~~text', '> ' + sample]]) {
-      const content = relationDocument({ body: [...prefix, '', bad].join('\n') });
+      const content = relationDocument({ parts, body: [...prefix, '', bad].join('\n') });
       write(directory, file, content);
       const result = relations(directory);
       assert.equal(result.status, 1);
@@ -1026,7 +1083,7 @@ test('list-relations 驗證 forest 資料夾中的文件都是該 forest 的組�
       'docs/bd-forest-missing/bd-tree-lost.md': 'docs/bd-forest-missing.md',
     };
     for (const [file, owner] of Object.entries(cases)) {
-      const target = write(directory, file, relationDocument());
+      const target = write(directory, file, relationDocument({ parts: [PLANNED_PART] }));
       const result = relations(directory);
       assert.equal(result.status, 1, file);
       assert.equal(result.stderr, 'ERROR ' + file + ': ' + stray + owner + '\n');
@@ -1050,7 +1107,7 @@ test('list-relations 拒絕 forest 資料夾中的一般檔案與子資料夾', 
     const childDesign = relationDocument({ parts: ['[API](../bd-tree-api.md): 一組'] });
     write(directory, forest, relationDocument({ parts: [backend] }));
     write(directory, child, childDesign);
-    write(directory, 'docs/bd-tree-api.md', relationDocument());
+    write(directory, 'docs/bd-tree-api.md', relationDocument({ parts: [PLANNED_PART] }));
     assert.equal(relations(directory).status, 0);
 
     const cases = {
@@ -1081,7 +1138,7 @@ test('list-relations 拒絕 forest 資料夾中的一般檔案與子資料夾', 
     const config = write(directory, 'docs/code-mereology.json', JSON.stringify({ exclude: [folder] }));
     assert.equal(relations(directory).stderr, folderError);
     fs.unlinkSync(config);
-    write(directory, folder + '/bd-tree-extra.md', relationDocument());
+    write(directory, folder + '/bd-tree-extra.md', relationDocument({ parts: [PLANNED_PART] }));
     write(directory, forest, relationDocument({ parts: [backend, '[其他](bd-forest-system/extra/bd-tree-extra.md): 另一組'] }));
     const result = relations(directory);
     assert.equal(result.status, 1);

@@ -15,6 +15,8 @@ const PART_RULES = {
 
 // 必須有組成的角色，以及缺少組成時的診斷。
 const MISSING_PARTS = { forest: 'a forest must have parts', bough: 'a bough must have parts' };
+// Tree 可以只靠其他主題交付成果，此時 parts 為空而 depends 必須有內容。
+const EMPTY_TREE = 'a tree must have parts or depends';
 
 /** 取出以正斜線表示的路徑中的檔名。 */
 function fileName(file) {
@@ -29,7 +31,7 @@ function comparePaths(left, right) {
 /** 驗證邊及宣告的 tag。只把可用的資料放入圖。 */
 function indexDocuments(ordered, { knownTags, resolveTarget }, report) {
   const nodes = new Map(ordered.map(document => [document.file, {
-    document, outgoing: [], incoming: [], children: [], dependencies: [], declared: new Map(), inherited: new Map(),
+    document, outgoing: [], incoming: [], children: [], dependencies: [], declared: new Set(), inherited: new Set(),
   }]));
   const used = new Set();
   for (const node of nodes.values()) {
@@ -40,7 +42,7 @@ function indexDocuments(ordered, { knownTags, resolveTarget }, report) {
       } else if (node.declared.has(name)) {
         report(document.file, 'duplicate tag "' + name + '"', line);
       } else {
-        node.declared.set(name, line);
+        node.declared.add(name);
         used.add(name);
       }
     }
@@ -120,7 +122,23 @@ function checkRoles(nodes, report) {
     }
     if (document.partial && role !== 'leaf') report(document.file, 'only a leaf can carry the partial marker');
     if (MISSING_PARTS[role] && !document.hasParts) report(document.file, MISSING_PARTS[role], document.partsLine);
+    if (role === 'tree' && !document.hasParts && !document.hasDepends) report(document.file, EMPTY_TREE, document.partsLine);
     checkParts(document, role, report);
+  }
+}
+
+/** 依正規化的目標路徑檢查唯一上層，包含尚未建立的目標。來源依圖的順序列出。 */
+function checkOwners(nodes, report) {
+  const owners = new Map();
+  for (const node of nodes.values()) {
+    for (const { kind, source, target } of node.outgoing) {
+      if (kind !== 'parts') continue;
+      if (!owners.has(target)) owners.set(target, []);
+      owners.get(target).push(source);
+    }
+  }
+  for (const [target, sources] of owners) {
+    if (sources.length > 1) report(target, 'multiple parts parents: ' + sources.join(', '));
   }
 }
 
@@ -198,18 +216,10 @@ function inheritTags(nodes, report) {
   for (let i = 0; i < queue.length; i++) {
     const node = queue[i];
     remaining.delete(node);
-    for (const [tag, line] of node.declared) {
-      if (!node.inherited.has(tag)) continue;
-      report(node.document.file, 'tag "' + tag + '" is inherited from ' + node.inherited.get(tag), line);
-      node.declared.delete(tag);
-    }
+    for (const tag of node.declared) node.inherited.delete(tag);
     for (const child of node.children) {
-      for (const tag of node.declared.keys()) {
-        if (!child.inherited.has(tag)) child.inherited.set(tag, node.document.file);
-      }
-      for (const [tag, source] of node.inherited) {
-        if (!child.inherited.has(tag)) child.inherited.set(tag, source);
-      }
+      for (const tag of node.declared) child.inherited.add(tag);
+      for (const tag of node.inherited) child.inherited.add(tag);
       const pending = remaining.get(child) - 1;
       remaining.set(child, pending);
       if (pending === 0) queue.push(child);
@@ -233,6 +243,7 @@ export function buildRelationGraph(documents, settings, report) {
   const ordered = [...documents.values()].sort((left, right) => comparePaths(left.file, right.file));
   const graph = indexDocuments(ordered, settings, report);
   checkRoles(graph, report);
+  checkOwners(graph, report);
   checkReachability(graph, report);
   inheritTags(graph, report);
   checkCycles(new Set(graph.values()), 'depends', report);
@@ -286,9 +297,9 @@ export function* queryRows(graph, query) {
       yield row;
     }
     if (about !== undefined && about !== file) continue;
-    for (const tag of node.declared.keys()) yield [file, 'tag', tag];
+    for (const tag of node.declared) yield [file, 'tag', tag];
     if (about === file) {
-      for (const tag of [...node.inherited.keys()].sort()) yield [file, 'tag', tag, 'inherited'];
+      for (const tag of [...node.inherited].sort()) yield [file, 'tag', tag, 'inherited'];
     }
   }
 }

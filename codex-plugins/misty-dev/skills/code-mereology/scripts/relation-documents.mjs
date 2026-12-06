@@ -86,7 +86,7 @@ function readHeader(lines, report) {
     return null;
   }
   const partial = lines[start]?.startsWith('> `code-mereology-partial`:') ?? false;
-  const result = { partial, labels: new Set(), relations: [], tags: [], partsLine: 0, hasParts: false, bodyStart: lines.length };
+  const result = { partial, labels: new Set(), relations: [], tags: [], partsLine: 0, hasParts: false, hasDepends: false, bodyStart: lines.length };
   let position = 0;
   let valid = true;
   for (let index = start + Number(partial); index < lines.length; index++) {
@@ -112,6 +112,7 @@ function readHeader(lines, report) {
     if (/^ {2,}- /.test(text) && position > 0 && position < 3) {
       const kind = HEADER_ORDER[position - 1];
       if (kind === 'parts') result.hasParts = true;
+      if (kind === 'depends') result.hasDepends = true;
       const entry = readRelation(text, { kind, line, labels: result.labels }, report);
       if (entry) result.relations.push(entry);
       continue;
@@ -335,7 +336,7 @@ function checkBodyBlock({ text, firstLine }, { file, labels }, report) {
     if (char === '_' || combined) {
       errors.push({ start, message: 'unsupported emphasis; use *label* for design document mentions' });
     } else if (!labels.has(label)) {
-      errors.push({ start, message: 'unknown label "' + label.replaceAll('\n', ' ') + '" in body emphasis' });
+      errors.push({ start, message: 'unknown label "' + label.replaceAll('\n', ' ') + '" in body emphasis; name a document absent from the header in plain text, and use bold for other emphasis' });
     }
   }
   for (const { start, message } of errors.sort((left, right) => left.start - right.start)) {
