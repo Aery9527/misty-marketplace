@@ -76,6 +76,7 @@ flowchart TD
 ```mermaid
 ---
 config:
+  layout: dagre
   flowchart:
     wrappingWidth: 320
 ---
@@ -91,8 +92,8 @@ flowchart TD
 
     subgraph ModuleLayer["模組層 — 放在程式旁邊"]
         BoughOrder["sd-bough-order.md"]
-        Cart["sd-leaf-cart.md"]
         BoughPayment["sd-bough-payment.md"]
+        Cart["sd-leaf-cart.md"]
         Charge["sd-leaf-charge.md"]
         Refund["sd-leaf-refund.md"]
         Risk["sd-leaf-risk.md"]
