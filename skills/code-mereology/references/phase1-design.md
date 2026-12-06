@@ -86,13 +86,6 @@ flowchart TD
 
 ## Partial Leaf
 
-A repository already under development holds modules with no design document.
-When a new feature depends on one, documenting that whole module first is
-unbounded work standing between the feature and its first line of code. A
-partial leaf is the bounded alternative: it describes only the capability being
-depended on, so the dependency has a real document to link to today and the rest
-of the module is described when someone is next working in it.
-
 - MUST follow the leaf writing rules for the capability it covers — responsibility, boundary, caveats, interface links — and MUST NOT describe the module's other behaviors at all. Covering everything is what this section exists to avoid.
 - MUST carry, immediately under the title, a marker line listing the capabilities it covers and stating that the rest is not: `` > `code-mereology-partial`: covers <capability>, <capability>; this module's other behavior is not described yet. `` A reader can then tell a boundary from a blind spot, and the phase responsible for clearing it can find every one by search. Place the header immediately after the marker.
 - Every capability it takes on — the one it is created for, and each one added later — MUST be read out of the code it describes. MUST NOT infer behavior from what the depending module expects to be true: a contract written from the caller's hope reads as a fact and is worse than no document at all. This binds the capabilities entered because something depends on them; once the module itself is what is being designed, it is an ordinary leaf describing what is being built, like any other.
