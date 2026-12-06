@@ -146,9 +146,9 @@ Triggered when a document exceeds 300 counted lines.
 
 ## Promotion Lifecycle
 
-If a promoted document already passed Phase 2 and Phase 3, its existing tests and
-code stay valid and MUST be re-anchored to whichever child leaf now owns them.
-Promotion alone MUST NOT trigger a rewrite of any test or implementation.
+- If a promoted document already passed Phase 2 and Phase 3, its existing tests and code stay valid and MUST be re-anchored to whichever child leaf now owns them. Promotion alone MUST NOT trigger a rewrite of any test or implementation.
+- Decide the owner of each test file from the child leaves' responsibilities and coverage. MUST NOT infer ownership from file locations. When the leaf that owns a tested behavior cannot be verified, MUST stop and report the test file.
+- When the cases of one test file are verified to belong to two or more child leaves, split the file by responsibility: keep every case and assertion unchanged, name the owning leaf in each resulting file's `code-mereology-leaf` header, and rerun the tests. This split is not the rewrite forbidden above.
 
 ## Role Change
 
