@@ -55,6 +55,7 @@ This section plans the graph — which nodes exist and which edges join them. No
 - When adding an instance of an existing role under the same rules, MUST update only `parts`. A change to the diagram MUST reflect a change to a role type or a relationship rule.
 - In Mermaid labels, MUST escape literal `<` and `>` as `#lt;` and `#gt;` so the renderer displays them as text.
 - MUST NOT sink into how any single module behaves internally — that belongs to the `sd-*.md` it links to. A `bd-*.md` explaining one module's rules has become a design document in the wrong place.
+- MUST NOT contain code blocks other than Mermaid.
 - An assembly document has no line limit. The 300-line rule applies to `sd` design documents.
 - A forest and its child assemblies divide the content as follows:
     - The forest MUST describe only what holds between its children: what each child is, how the children relate and depend on each other, and which code each child covers, e.g. by folder, so a reader can choose the child for the code at hand.

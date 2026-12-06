@@ -173,8 +173,8 @@ node <skill-root>/scripts/list-plans.mjs <repository-root>
 
 ## Cross-Phase Rules
 
-- A design document MUST NOT contain code. Interfaces and data views MUST be expressed as Markdown links to the target code, because duplicated detail drifts away from the code it describes.
-- A design document MUST describe behavior and caveats. It MUST NOT duplicate algorithms, control flow, or field-level structure, and MAY name one current implementation only when that choice materially defines the module boundary, the observable behavior, or a compatibility contract.
+- An assembly document or a design document MUST NOT contain code. Interfaces and data views MUST be expressed as Markdown links to the target code, because duplicated detail drifts away from the code it describes.
+- An assembly document or a design document MUST describe behavior and caveats. It MUST NOT duplicate algorithms, control flow, or field-level structure, and MAY name one current implementation only when that choice materially defines the module boundary, the observable behavior, or a compatibility contract.
 - Wherever a document can show a relationship, a data flow, or a state transition as a diagram, it MUST use Mermaid.
 - Mermaid blocks MUST use exactly three backticks and the lower-case `mermaid` info string, with no extra fence attributes, and MUST start in column one. Four-backtick fences, tilde fences, and diagrams indented inside a list item or blockquote MUST NOT be used, because the line count depends on that canonical form.
 - One design document MUST NOT exceed 300 counted lines. The `sd-*-plan.md` and `sd-*-perf.md` companion files are exempt. Counted lines = total file lines minus every line inside a `mermaid` fenced block, fence lines included.
@@ -184,7 +184,7 @@ node <skill-root>/scripts/list-plans.mjs <repository-root>
 - The user confirms each `bd-*.md` before the agent descends into its modules, confirms each `sd-*.md` level before descending to its children, and confirms the failing tests carrying the frozen SBE before any implementation is written. MUST NOT skip a gate.
 - Phase 2 and Phase 3 run once per leaf. When Phase 1 leaves several leaves open, the user chooses which one to take next.
 - Heading wording is the project's to choose, but MUST stay consistent across its documents: reuse the headings an existing document of the same kind already uses.
-- Every design document this skill produces is written for a human reader. Present as much of it as possible visually in Mermaid, so the reader carries less load.
+- Every assembly document and design document this skill produces is written for a human reader. Present as much of it as possible visually in Mermaid, so the reader carries less load.
 
 ## Code Changed Outside A Phase
 
