@@ -150,7 +150,7 @@ A role changes only in this phase, e.g. when a leaf is split into a bough or a t
 
 ## Recursion And Gates
 
-Walk the planned graph downward, one node at a time. All writing happens here, and never ahead of a confirmation.
+Walk the planned graph downward, one node at a time, along every path the plan touches, including the path that owns a prerequisite planned in another scope. All writing happens here, and never ahead of a confirmation.
 
 1. At a `bd-*.md` node, write the header and body. Mark an edge to a planned document with `(planned)` until the target exists.
 2. Present that document and obtain confirmation. The user is the one who knows whether the outcome and the assembly are right, so MUST NOT write any child node before that confirmation.
