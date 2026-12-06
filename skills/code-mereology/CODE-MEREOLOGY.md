@@ -207,6 +207,7 @@ flowchart TD
     - [Phase 2 — SBE As Failing Tests](references/phase2-sbe.md)
     - [Phase 3 — Implementation](references/phase3-tdd.md)
     - [Phase 4 — Performance Verification](references/phase4-benchmark.md)
+- [Adoption And Migration](references/adoption.md) holds the migration steps. [SKILL.md](SKILL.md#query-and-adoption) states when to load it.
 - The bundled scripts:
     - [count-lines.mjs](scripts/count-lines.mjs) counts the lines the limit applies to.
     - [list-planned.mjs](scripts/list-planned.mjs) lists the links marked `(planned)`.

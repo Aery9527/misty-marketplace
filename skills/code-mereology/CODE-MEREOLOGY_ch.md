@@ -207,6 +207,7 @@ flowchart TD
     - [Phase 2 — SBE 落成失敗測試](references/phase2-sbe_ch.md)
     - [Phase 3 — 實作](references/phase3-tdd_ch.md)
     - [Phase 4 — 效能驗證](references/phase4-benchmark_ch.md)
+- [採用與遷移](references/adoption_ch.md)收錄遷移步驟。何時載入見 [SKILL_ch.md](SKILL_ch.md#查詢與啟用)。
 - 隨附的腳本：
     - [count-lines.mjs](scripts/count-lines.mjs) 計算受行數上限約束的行數。
     - [list-planned.mjs](scripts/list-planned.mjs) 列出標有 `(planned)` 的連結。
