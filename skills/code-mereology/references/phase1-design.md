@@ -23,9 +23,11 @@ Concept definitions for the `bd-*.md` and `sd-*.md` layers live in
     - Decide the role by responsibility. [Document Attributes](../SKILL.md#document-attributes) states what the `parts` and `depends` of each role hold.
     - If it both carries its own concrete behavior and is made up of sub-modules, the role is bough and that behavior MUST be pushed down into child leaf documents.
 
-## Location Decision
+## Graph Planning
 
 This section plans the graph — which nodes exist and which edges join them. Nothing is written here; Recursion And Gates does the writing, one confirmed node at a time.
+
+- Before changing an existing document, use `-a <document> <repository-root>` for direct relations and the ancestor query to read applicable assembly rules along the full ancestor chain. To find topics, use the repository tag table to choose a tag, query `-t <tag> <repository-root>`, and use `-a` for a candidate's relations. Follow [Query and Adoption](../SKILL.md#query-and-adoption) for the ancestor query and failure behavior.
 
 1. Identify the folder that holds — or will hold — the corresponding code.
 2. Place `sd-<role>-<feature>.md` in that folder. MUST NOT collect design documents under `docs/`.
@@ -40,7 +42,8 @@ This section plans the graph — which nodes exist and which edges join them. No
 11. Apply the [cross-scope rules](../SKILL.md#document-attributes) to every relation. When moving a node, recheck dependencies against its new ancestors and descendants, dependency cycles, and effective tags throughout the moved subtree.
 12. The result is a list of nodes to write and edges to add. Carry it into Recursion And Gates.
 
-- Before changing an existing document, use `-a <document> <repository-root>` for direct relations and the ancestor query to read applicable assembly rules along the full ancestor chain. To find topics, use the repository tag table to choose a tag, query `-t <tag> <repository-root>`, and use `-a` for a candidate's relations. Follow [Query and Adoption](../SKILL.md#query-and-adoption) for the ancestor query and failure behavior.
+## Writing Rules — All Documents
+
 - For all three document kinds below, use [Content Rules](../SKILL.md#content-rules), [Document Attributes](../SKILL.md#document-attributes), and [Cross-Phase Rules](../SKILL.md#cross-phase-rules). In the body, mention another design or assembly document declared in the header as `*label*` using the exact header label, and mention one absent from the header in plain text. During review, check reference-style links and assembly abstraction levels against the document rules.
 
 ## Writing Rules — Assembly Document
