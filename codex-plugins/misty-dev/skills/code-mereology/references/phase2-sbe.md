@@ -51,14 +51,14 @@ before development starts.
 
 ## Existing Code
 
-- If the leaf already has an implementation, this phase covers only the behaviors being added or changed. Behaviors that already work MUST stay green throughout.
+- If the leaf already has an implementation, this phase covers only the behaviors being added or changed. Behaviors that already work and that the confirmed design leaves unchanged MUST stay green throughout.
 - A test that passes on first run is a defect only when it covers a new or changed behavior. MUST NOT weaken a test to force it red.
 
 ## Exit Check
 
 - Every test covering a new or changed behavior MUST fail, and the failure MUST be attributable to the behavior missing from the unit under test. An assertion mismatch is the preferred form; an unimplemented sentinel the language forces on an empty body — a panic, a `todo`, a not-implemented error — is equally valid.
 - A failure outside the unit under test is never a valid red: a compile error, a missing dependency, or a shared setup fault MUST be fixed before the gate. Several tests failing together on the same missing unit is fine; several failing together on something the unit does not own is not.
-- Every test that was green in the step 2 baseline MUST still be green.
+- Every test that was green in the step 2 baseline MUST still be green, except a test this phase rewrote because the confirmed design changes the behavior it asserted; that test covers a changed behavior and MUST fail.
 - Every interface link in the leaf document MUST resolve to a symbol that now exists. Running [list-planned.mjs](../scripts/list-planned.mjs) on that document, as `node <skill-root>/scripts/list-planned.mjs <leaf document>`, MUST report nothing — every promise Phase 1 made about this leaf is now kept. [Scripts](../SKILL.md#scripts) states how to resolve `<skill-root>`.
 
 ## Exit Artifacts
