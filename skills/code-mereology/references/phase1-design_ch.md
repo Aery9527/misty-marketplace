@@ -29,7 +29,7 @@
 1. 找出對應程式碼所在——或未來將放置——的資料夾。
 2. 把 `sd-<角色>-<功能名稱>.md` 放在該資料夾。嚴禁把設計文件集中收納到 `docs/`。
 3. 釐清每個模組屬於哪個 scope：持有其程式碼的 submodule，或單一 repo 專案中的 repository 本身。跨越多個 submodule 的功能會同時在數個 scope 中持有模組。每一份 `sd-*.md` 仍然跟著它所描述的程式碼走——嚴禁只因為功能跨 submodule 就在 root 建立 `sd-*.md`。
-4. 每個 scope 把自己的組裝文件放在自己根目錄下的 `docs/`。單一 repo 的專案只會有一個這樣的目錄，位於 repository 根目錄。Monorepo 則是 repository 根目錄一個，加上每個 submodule 根目錄各一個。嚴禁讓 `docs/` 出現在中間的任何層級。記下哪些 scope 還缺這個目錄。目錄本身在該 scope 第一份 `bd-*.md` 開始撰寫時才出現。
+4. 每個 scope 把自己的組裝文件放在自己根目錄下的 `docs/`。單一 repo 的專案只會有一個這樣的目錄，位於 repository 根目錄。Monorepo 則是 repository 根目錄一個，加上每個 submodule 根目錄各一個。嚴禁把 `bd` 放進 scope 根目錄以外的任何 `docs/`；其他位置的 `docs/` 可以存放別的內容。記下哪些 scope 還缺這個目錄。撰寫該 scope 第一份 `bd-*.md` 時，目錄尚不存在才建立。
     - 直接放在 `docs/` 的 forest 可以將子組裝文件放進同層的同名資料夾。這個資料夾只能放該 forest 的 `parts` 直接連到的 `bd`。嚴禁再建立子資料夾。
     - 位於另一個 forest 資料夾內的 forest，可以將同 scope 的子組裝文件直接放在 `docs/`。沒有被任何 forest 連到的 tree 直接放在 `docs/`。
 5. 為每個一般模組找出直接組裝它的唯一 tree 或 bough。其他使用方在自己的層級用 `depends` 宣告所需能力。若兩個使用方都不負責交付共用能力，先界定獨立職責，再選擇適當的 forest、tree 或 bough 組裝歸屬於它的文件。
