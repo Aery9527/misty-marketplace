@@ -10,6 +10,7 @@ number sitting next to an agreed target.
 
 - The feature MUST be implemented with its tests passing. If it is not, finish Phase 3 first — a baseline taken from unfinished code measures nothing.
 - This phase is optional and MAY be entered at any later time, including long after Phase 3 closed. MUST NOT treat it as a mandatory step of every feature.
+- The record sits beside an existing `sd`. When no `sd` owns what is measured, e.g. an end-to-end path whose common owner is a `bd`, MUST stop and ask the user whether to measure each module instead or to keep the record outside this skill. MUST NOT create an `sd` only to hold the record.
 
 ## Workflow
 
