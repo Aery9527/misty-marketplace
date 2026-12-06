@@ -210,7 +210,7 @@ flowchart TD
 | C5 | 任何層級的 `docs/` 目錄都可以存在。只有 scope 根目錄的 `docs/` 可以放 `bd`。 |
 | G1 | 不新增確認紀錄。證據只來自目前對話與使用者提供的資訊，缺少時詢問。 |
 | G5 | scope 是 repository 根目錄，或是自成發布或建置單元的根目錄。 |
-| G8 | 對象沒有 `sd` 時停止並回報使用者。plan 檔與 perf 紀錄只能放在既有 `sd` 旁。 |
+| G8 | 對象沒有 `sd` 時停止，由使用者決定下一步。plan 檔與 perf 紀錄只能放在既有 `sd` 旁。 |
 | G9 | [list-plans.mjs][plans] 維持不套用 `exclude`。文件寫明這個行為與審查時的處理方式。 |
 
 ### C3 連結與標記之間的空白
@@ -261,16 +261,16 @@ flowchart TD
 | 本 repository 根目錄 | 無 | 是 scope |
 | [codex-plugin][cp] | `docs/` 內有 [bd-tree-bridge-runtime.md][bridge]。同步後成為 Codex 套件 `misty-claude` 的根目錄。 | 是 scope，屬於來源目錄 |
 | [skills/code-mereology][cm] | 一個 skill，隨 bundle 發布，不單獨發布。 | 不是 scope |
-| 假設的 `packages/pay` | 有自己的 `package.json`。 | 是 scope |
+| 假設的 `packages/pay` | 有自己的 `package.json`，獨立建置並發布為套件。 | 是 scope |
 | 假設的 `packages/pay/src/api` | 一般的原始碼目錄。 | 不是 scope |
 
 ### G8 沒有 sd 可依附的紀錄
 
 | 情境 | 預期行為 |
 |------|------|
-| 量測 checkout 的端到端延遲。路徑經過 `sd-leaf-cart.md` 與 `sd-leaf-charge.md`，兩者的共同上層是 `bd-forest-checkout.md`。 | 停止。告知只能逐模組量測，或由使用者指定紀錄位置。 |
+| 量測 checkout 的端到端延遲。路徑經過 `sd-leaf-cart.md` 與 `sd-leaf-charge.md`，兩者的共同上層是 `bd-forest-checkout.md`。 | 停止。詢問改為逐模組量測，或把紀錄記在 skill 之外。 |
 | 量測範圍的共同上層是 `sd-bough-payment.md`。 | 寫入 `sd-bough-payment-perf.md`。現行規則已允許。 |
-| 延後「新增 coupon 模組」。模組還沒有 `sd`。 | 停止。告知先由 Phase 1 建立設計，或記在 skill 之外。 |
+| 延後「新增 coupon 模組」。模組還沒有 `sd`。 | 停止。詢問先由 Phase 1 建立設計，或記在 skill 之外。 |
 | 延後修改一個已有程式碼但沒有 `sd` 的模組。 | 停止，處理方式同上一列。 |
 
 ### G9 plan 搜尋與 exclude
