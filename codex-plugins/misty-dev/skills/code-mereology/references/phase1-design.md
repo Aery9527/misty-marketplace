@@ -27,7 +27,7 @@ Concept definitions for the `bd-*.md` and `sd-*.md` layers live in
 
 This section plans the graph — which nodes exist and which edges join them. Nothing is written here; Recursion And Gates does the writing, one confirmed node at a time.
 
-- Before changing an existing document, use `-a <document> <repository-root>` for direct relations and the ancestor query to read applicable assembly rules along the full ancestor chain. To find topics, use the repository tag table to choose a tag, query `-t <tag> <repository-root>`, and use `-a` for a candidate's relations. Follow [Query and Adoption](../SKILL.md#query-and-adoption) for the ancestor query and failure behavior.
+- Before changing an existing document, use `-a <document> <repository-root>` for direct relations and the ancestor query to read applicable assembly rules along the full ancestor chain. To find topics, use the repository tag table to choose a tag, query `-t <tag> <repository-root>`, and use `-a` for a candidate's relations. When the tag table is empty or no tag fits, read the `bd` documents in the scope's `docs/` instead. Follow [Query and Adoption](../SKILL.md#query-and-adoption) for the ancestor query and failure behavior.
 
 1. Identify the folder that holds — or will hold — the corresponding code.
 2. Place `sd-<role>-<feature>.md` in that folder. MUST NOT collect design documents under `docs/`.
