@@ -21,7 +21,7 @@ Design documents define module boundaries and behavior; implementation detail li
     - Phase 1 while the design change the entry describes is unconfirmed. A confirmation of the companion design document given before that change does not count.
     - Phase 2 while that design is confirmed and its failing tests are not.
     - Phase 3 once both are confirmed.
-- [Phase 1 — Modular Design](references/phase1-design.md): load when the task creates or revises a design document, or splits a feature into modules.
+- [Phase 1 — Modular Design](references/phase1-design.md): load when the task creates or revises a design document, or splits a feature into modules. A factual correction made under [Code Changed Outside A Phase](#code-changed-outside-a-phase) is not such a revision.
 - [Phase 2 — SBE As Failing Tests](references/phase2-sbe.md): load when a confirmed leaf design document exists and either of these conditions applies.
     - The task defines concrete input/output examples, finds edge cases, or writes those examples as failing tests.
     - The task implements that design and no confirmed set of failing tests exists yet.
