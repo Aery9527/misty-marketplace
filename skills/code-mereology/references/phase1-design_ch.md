@@ -124,9 +124,9 @@ node <skill-root>/scripts/count-lines.mjs path/to/sd-leaf-feature.md
 當文件超過 300 計數行時觸發。依[跨階段規則](../SKILL_ch.md#跨階段規則)，切分模組是唯一容許的反應。
 
 1. 依職責與 data flow 邊界找出切縫——把因相同理由而變動的內容歸為同一組。
-2. 依下方「角色變更」將文件升格為 bough，用 `parts` 列出放在各自程式碼旁的子層文件。適用於所有子層的 tag 留在 bough。
-3. 內聚力低且能獨立存在的 leaf 可放在升格後的 bough 之外。將它交給一個確實直接組裝它的上層，bough 需要其能力時宣告 `depends`。Leaf 保留自身適用的 tag。
-4. 處理原本指向被切分文件的 `depends`。來源是 leaf 時，必須改指提供原契約的一份或多份 leaf，因為 leaf 嚴禁依賴 bough。來源是 bough 時，若它需要的仍是整個概念，可以留在升格後的 bough；否則改指提供該契約的文件。原文件對外的 `depends` 移到需要該能力的子 leaf。
+2. 依下方「角色變更」將文件升格為 bough，用 `parts` 列出放在各自程式碼旁的子層文件。適用於所有子層的 tag 留在 bough。文件原本就是 bough 時，角色不變：依切縫把它的子層分組到新的子 bough 之下，把原文件指向每個子層的 `parts` 改由該子層所屬的新 bough 宣告，並在原文件的 `parts` 列出這些新 bough。
+3. 內聚力低且能獨立存在的 leaf 可放在切分後的 bough 之外。將它交給一個確實直接組裝它的上層，bough 需要其能力時宣告 `depends`。Leaf 保留自身適用的 tag。
+4. 處理原本指向被切分文件的 `depends`。來源是 leaf 時，必須改指提供原契約的一份或多份 leaf，因為 leaf 嚴禁依賴 bough。來源是 bough 時，若它需要的仍是整個概念，可以留在切分後的 bough；否則改指提供該契約的文件。被切分的是 leaf 時，它對外的 `depends` 移到需要該能力的子 leaf。被切分的是 bough 時，整個概念仍需要的 `depends` 留在原文件；其餘各自移到需要它的新子 bough。
 5. 對切出的每一份文件遞迴回到本階段。
 
 ## 升格的生命週期
