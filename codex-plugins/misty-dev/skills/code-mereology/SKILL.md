@@ -54,6 +54,7 @@ Design documents define module boundaries and behavior; implementation detail li
     - The forest folder MUST contain only regular `bd` files linked directly by that forest's `parts`. It MUST NOT contain subdirectories, including empty or excluded directories.
     - A forest inside another forest's folder has no folder of its own. Its children in the same scope stay directly in `docs/`.
     - A `tree` that no `forest` links to stays directly in `docs/`.
+    - The script applies these folder rules to the direct entries of every folder named `bd-forest-<topic>` that the scan reaches below a directory named `docs`, at any depth and in any scope. MUST NOT give that name to a folder that is not a forest folder.
 - Roles:
     - `forest`: assembles other `bd` and describes what holds between them. Every `sd` it owns transitively MUST be reachable from a tree below it through `parts`. It serves two cases:
         - In one `docs/`, it links to the child `bd` that group its modules, e.g. one per layer.
