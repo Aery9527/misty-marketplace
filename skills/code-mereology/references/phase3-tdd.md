@@ -55,4 +55,4 @@ from these lookups. MUST NOT assume the tests alone convey the topology.
 - The project's previously passing tests still passing.
 - Every link in the touched design documents resolving to an existing target.
 - Every parent and dependent the walk had to touch consistent with what was actually built, with no dependent left describing a contract the code no longer honors.
-- Then ask the user whether to run Phase 4. The answer MAY be no, and MAY be deferred to any later time.
+- Then ask the user whether to run Phase 4, unless the user has already decided. The answer MAY be no, and MAY be deferred to any later time.

@@ -14,7 +14,7 @@ number sitting next to an agreed target.
 
 ## Workflow
 
-1. Ask the user whether this feature needs a benchmark or a load test. If the answer is no, end the phase here.
+1. When the user has already asked for a measurement, ask only what is still undecided about it, e.g. whether it is a benchmark or a load test. Otherwise ask whether this feature needs one; if the answer is no, end the phase here.
 2. Agree on the performance target before measuring: throughput, latency percentile, and resource ceiling. A measurement with no target cannot be judged.
 3. Write the benchmark or load test next to the code it measures.
 4. Record the result in `sd-<role>-<feature-name>-perf.md`, beside the code it measures and next to that module's design document. Each entry MUST carry the target, the commit it was measured at, the environment, and the numbers — the commit pins down both when it ran and which code it ran against, and a number without its environment cannot be reproduced. Keep the three most recent entries; when a fourth arrives, drop the oldest, which stays available in version history. MUST NOT rewrite an entry that remains, because comparing against a number that was quietly changed proves nothing.
