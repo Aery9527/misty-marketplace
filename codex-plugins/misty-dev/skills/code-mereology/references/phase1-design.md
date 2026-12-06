@@ -78,7 +78,7 @@ flowchart TD
 - MUST use Mermaid whenever the document describes a relationship among two or more components, a multi-step data flow, or a state transition. MUST NOT add a diagram when there is no relationship to show.
 - For an interface or data view whose code does not exist yet, see Interface Links below.
 - MUST show every dependency declared in `depends` in the relationship diagram.
-- MAY name one current implementation or implementation constraint when that choice materially defines the module boundary, the observable behavior, or a compatibility contract — and MUST link to it rather than restate it.
+- MAY name a current implementation or implementation constraint when that choice materially defines the module boundary, the observable behavior, or a compatibility contract — and MUST link to it rather than restate it.
 
 ## Writing Rules — Bough
 
