@@ -37,6 +37,7 @@ description: >-
 - `bd`、`sd` 都以固定格式的標頭開頭，見[內容規則](#內容規則)。標頭的 `parts` 與 `depends` 可以填寫什麼，見[文件屬性](#文件屬性)。
 - 每份一般 `sd` 必須恰有一個直接 `parts` 上層，且能從 `bd` 沿 `parts` 到達。計畫與效能旁檔位於圖外。Partial leaf 可有零或一個上層，且必須有來自另一份文件的 `parts` 或 `depends`。規劃中的邊不算到達。
 - `parts` 與 `depends` 都嚴禁循環相依。
+- scope 是 repository 根目錄，或是自成建置或發布單元的根目錄，例如套件、plugin 或 git submodule。經建置或同步後成為這種根目錄的來源目錄也是 scope 根目錄。本 skill 所稱的 submodule 是 repository 根目錄以外的任何 scope。
 
 ### 主題層 `bd` 文件
 

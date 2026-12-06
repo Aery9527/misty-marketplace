@@ -40,6 +40,7 @@ Design documents define module boundaries and behavior; implementation detail li
 - Both `bd` and `sd` start with a header in a fixed format. See [Content Rules](#content-rules). For what the `parts` and `depends` of the header may hold, see [Document Attributes](#document-attributes).
 - Each ordinary `sd` MUST have exactly one direct `parts` parent and be reachable from a `bd` through `parts`. Companion plan and performance files are outside the graph. A partial leaf may have zero or one parent and MUST have an incoming `parts` or `depends` from another document. Planned edges do not establish reachability.
 - MUST NOT form a cycle along `parts` or along `depends`.
+- A scope is the repository root, or the root directory of a unit that is built or published on its own, e.g. a package, a plugin, or a git submodule. A source directory that a build or sync step turns into such a root is also a scope root. A submodule in this skill means any scope other than the repository root.
 
 ### Topic Layer `bd` Documents
 
