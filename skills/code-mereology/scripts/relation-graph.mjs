@@ -15,6 +15,8 @@ const PART_RULES = {
 
 // 必須有組成的角色，以及缺少組成時的診斷。
 const MISSING_PARTS = { forest: 'a forest must have parts', bough: 'a bough must have parts' };
+// Tree 可以只靠其他主題交付成果，此時 parts 為空而 depends 必須有內容。
+const EMPTY_TREE = 'a tree must have parts or depends';
 
 /** 取出以正斜線表示的路徑中的檔名。 */
 function fileName(file) {
@@ -120,6 +122,7 @@ function checkRoles(nodes, report) {
     }
     if (document.partial && role !== 'leaf') report(document.file, 'only a leaf can carry the partial marker');
     if (MISSING_PARTS[role] && !document.hasParts) report(document.file, MISSING_PARTS[role], document.partsLine);
+    if (role === 'tree' && !document.hasParts && !document.hasDepends) report(document.file, EMPTY_TREE, document.partsLine);
     checkParts(document, role, report);
   }
 }

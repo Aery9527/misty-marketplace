@@ -118,7 +118,7 @@ description: >-
     - `sd` 之間的 `depends` 可以跨 scope。
     - Root `bd` 可依賴其他 root `bd` 或 submodule `bd`。Submodule `bd` 可依賴同一或其他 submodule 的 `bd`，嚴禁依賴 root `bd`。
 - `parts` 必須列出文件圖中的下一層實際節點。詳見[組裝文件撰寫規則](references/phase1-design_ch.md#撰寫規則--組裝文件)。
-- 腳本驗證每份文件與每個規劃中目標的檔名都寫出角色、角色與文件的 `parts` 及 partial 標記相符、`depends` 兩端是同一種檔案、leaf 只依賴 leaf、partial leaf 沒有宣告 `depends`，以及 `parts` 與 `depends` 都沒有循環相依。腳本依正規化目標路徑檢查每個目標最多只有一個直接 `parts` 上層，包含規劃中的目標。腳本驗證每份一般 `sd` 都能從 `bd` 沿 `parts` 到達，且每份 partial leaf 都有來自另一份文件的 `parts` 或 `depends`。腳本也依照上方的資料夾規則檢查每個受掃描 forest 資料夾的所有直屬項目。Phase 1 核對腳本不檢查的部分：每條連結的 scope、`bd` 之間的依賴，以及 `depends` 沒有連到沿 `parts` 的上下層。
+- 腳本驗證每份文件與每個規劃中目標的檔名都寫出角色、角色與文件的 `parts` 及 partial 標記相符、tree 至少宣告一項 `parts` 或 `depends`、`depends` 兩端是同一種檔案、leaf 只依賴 leaf、partial leaf 沒有宣告 `depends`，以及 `parts` 與 `depends` 都沒有循環相依。腳本依正規化目標路徑檢查每個目標最多只有一個直接 `parts` 上層，包含規劃中的目標。腳本驗證每份一般 `sd` 都能從 `bd` 沿 `parts` 到達，且每份 partial leaf 都有來自另一份文件的 `parts` 或 `depends`。腳本也依照上方的資料夾規則檢查每個受掃描 forest 資料夾的所有直屬項目。Phase 1 核對腳本不檢查的部分：每條連結的 scope、`bd` 之間的依賴，以及 `depends` 沒有連到沿 `parts` 的上下層。
 
 ### 查詢與啟用
 
