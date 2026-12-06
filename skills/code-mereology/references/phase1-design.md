@@ -113,7 +113,7 @@ of the module is described when someone is next working in it.
 - If the target code already exists, the link MUST point at the actual file or symbol.
 - If the target code does not exist yet, the link is a planned path. A planned path is a temporary location marker, not an interface definition — it MUST NOT be treated as one.
 - For planned paths, this phase MUST confine itself to behavior boundaries, input and output semantics, and ownership. The exact interface is created by Phase 2 as part of the minimum skeleton, and Phase 2 resolves the link before its confirmation gate.
-- Every planned link MUST carry `(planned)` immediately after it: a link written as `[OrderValidator](internal/order/validator.go)`, then the marker, with nothing or one ASCII space (`U+0020`) between them. A later reader can then tell a promise from a fact. Phase 2 drops the marker when it resolves the link.
+- Every planned link MUST carry the `(planned)` marker as [Cross-Phase Rules](../SKILL.md#cross-phase-rules) state: a link written as `[OrderValidator](internal/order/validator.go)`, then the marker. Phase 2 drops the marker when it resolves the link.
 - List the open promises in a document with [list-planned.mjs](../scripts/list-planned.mjs): `node <skill-root>/scripts/list-planned.mjs <file>...`. [Scripts](../SKILL.md#scripts) states how to resolve `<skill-root>` and what the script reports.
 
 ## Line Counting
