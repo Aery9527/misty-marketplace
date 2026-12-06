@@ -180,6 +180,7 @@ Walk the planned graph downward, one node at a time. All writing happens here, a
 
 ## Exit Artifacts
 
+- When this phase was loaded to check the design for a code change and the confirmed documents need no change for the whole task, e.g. the task fixes code that departs from its design, change no document. Return to [Phase Routing](../SKILL.md#phase-routing) with that leaf: Phase 3 when it has a confirmed set of failing tests for the task, otherwise Phase 2. The items below then do not apply.
 - For module work, each affected `sd-*.md` is confirmed at its own level. A dependency-only topic is complete when its assembly document and required outcomes are confirmed. It produces no leaf for Phase 2.
 - Every `bd-*.md` on the path has current `parts` and a Mermaid diagram reflecting the current roles and relationship rules. The user has confirmed each document at its level.
 - No `(planned)` marker left on any edge along the path — every planned node now exists. Verify by passing every document along the path to [list-planned.mjs](../scripts/list-planned.mjs), all in one call if convenient: entries pointing at a `.md` document MUST be gone, while entries pointing at code stay until Phase 2 builds the interface.
