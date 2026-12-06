@@ -55,7 +55,6 @@ This section plans the graph — which nodes exist and which edges join them. No
 - In Mermaid labels, MUST escape literal `<` and `>` as `#lt;` and `#gt;` so the renderer displays them as text.
 - MUST NOT sink into how any single module behaves internally — that belongs to the `sd-*.md` it links to. A `bd-*.md` explaining one module's rules has become a design document in the wrong place.
 - MUST NOT contain code blocks other than Mermaid.
-- An assembly document has no line limit. The 300-line rule applies to `sd` design documents.
 - A forest and its child assemblies divide the content as follows:
     - The forest MUST describe only what holds between its children: what each child is, how the children relate and depend on each other, and which code each child covers, e.g. by folder, so a reader can choose the child for the code at hand.
     - The forest MUST also name the code of its subject that no child covers and that has no design document, e.g. an entry point or build configuration, and state which documents to read before changing it.
@@ -119,8 +118,7 @@ of the module is described when someone is next working in it.
 
 ## Line Counting
 
-- Counted lines = total file lines minus every line inside a `mermaid` fenced block, fence lines included. Blank lines, headings, frontmatter, and link-only lines all count.
-- Mermaid blocks MUST use exactly three backticks and the lower-case `mermaid` info string, and MUST start in column one. Four-backtick fences, tilde fences, and diagrams indented inside a list item or blockquote MUST NOT be used — the counter reads anything else as ordinary text, which inflates the count rather than hiding lines from it, and a large diagram reads poorly inside a container anyway.
+- Blank lines, headings, frontmatter, and link-only lines all count. The counter leaves out a block only when its opening fence has the form [Cross-Phase Rules](../SKILL.md#cross-phase-rules) require: exactly three backticks in column one with the lower-case `mermaid` info string. A diagram opened by any other fence is counted as ordinary text.
 - Count with [count-lines.mjs](../scripts/count-lines.mjs) as below. [Scripts](../SKILL.md#scripts) states how to resolve `<skill-root>` and what the script prints.
 
 ```bash
@@ -131,14 +129,13 @@ node <skill-root>/scripts/count-lines.mjs path/to/sd-leaf-feature.md
 
 ## Split Procedure
 
-Triggered when a document exceeds 300 counted lines.
+Triggered when a document exceeds 300 counted lines. Splitting the module is the only permitted response, as [Cross-Phase Rules](../SKILL.md#cross-phase-rules) state.
 
-1. MUST NOT lower the count by deleting caveats, compressing prose, or moving text into Mermaid. Splitting the module is the only permitted response.
-2. Find the seams by responsibility and by data-flow boundary — group content that changes for the same reason.
-3. Promote the document to a bough, following Role Change below, and update `parts` to list the child documents placed beside their code. Keep any tag that applies to all children on the bough.
-4. A low-cohesion leaf can stand outside the promoted bough. Assign it to one owner that directly assembles it, and have the bough declare `depends` if it uses the capability. Keep locally applicable tags on the leaf.
-5. Handle the `depends` edges that pointed at the split document. Where the source is a leaf, MUST move the edge to the leaves providing the original contracts, because a leaf MUST NOT depend on a bough. Where the source is a bough, the edge MAY stay on the promoted bough if the source still needs the whole concept; otherwise move it to the document providing that contract. Move its outgoing `depends` edges to the child leaves that require those capabilities.
-6. Recurse into this phase for every document split out.
+1. Find the seams by responsibility and by data-flow boundary — group content that changes for the same reason.
+2. Promote the document to a bough, following Role Change below, and update `parts` to list the child documents placed beside their code. Keep any tag that applies to all children on the bough.
+3. A low-cohesion leaf can stand outside the promoted bough. Assign it to one owner that directly assembles it, and have the bough declare `depends` if it uses the capability. Keep locally applicable tags on the leaf.
+4. Handle the `depends` edges that pointed at the split document. Where the source is a leaf, MUST move the edge to the leaves providing the original contracts, because a leaf MUST NOT depend on a bough. Where the source is a bough, the edge MAY stay on the promoted bough if the source still needs the whole concept; otherwise move it to the document providing that contract. Move its outgoing `depends` edges to the child leaves that require those capabilities.
+5. Recurse into this phase for every document split out.
 
 ## Promotion Lifecycle
 

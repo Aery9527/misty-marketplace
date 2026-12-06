@@ -58,7 +58,7 @@ Design documents define module boundaries and behavior; implementation detail li
         - In one `docs/`, it links to the child `bd` that group its modules, e.g. one per layer.
         - At the repository root, a cross-submodule topic links to the submodule `bd` it assembles and reaches their modules through them.
     - `tree`: assembles the `sd` of one topic, or delivers a topic's outcome solely through other topics.
-- Content limits: it carries no line limit, and MUST NOT sink into behavior an `sd` below it already owns.
+- Content limits: MUST NOT sink into behavior an `sd` below it already owns.
 
 ### Module Layer `sd` Documents
 
@@ -73,8 +73,8 @@ Design documents define module boundaries and behavior; implementation detail li
         - It MUST carry the `code-mereology-partial` marker listing covered capabilities. Phase 2 MUST NOT use it for an excluded capability.
         - On marker removal or promotion to a bough, retain the direct `parts` parent if present. Otherwise connect the result to its one owning tree or bough. In the same Phase 1, confirm reachability from a `bd` through `parts` with the no-option check in [Query and Adoption](#query-and-adoption). If a new owner is needed, confirm it with the user and scope it to the conversion.
 - Suffixes:
-    - `plan`: a temporary deferred-change plan beside the existing `sd`. It describes work expected to happen later, is not a specification or graph node, and MAY remain unlinked from every other document. Discovery comes from the plan search, not graph traversal. It carries no line limit, because that limit measures the cognitive load of a design.
-    - `perf`: the performance record Phase 4 writes beside the code it measured. It records what was measured once, not how the system is put together, so it is not part of the document graph and no phase walks into it. It carries no line limit, because that limit measures the cognitive load of a design and this is a record of what was measured.
+    - `plan`: a temporary deferred-change plan beside the existing `sd`. It describes work expected to happen later, is not a specification or graph node, and MAY remain unlinked from every other document. Discovery comes from the plan search, not graph traversal.
+    - `perf`: the performance record Phase 4 writes beside the code it measured. It records what was measured once, not how the system is put together, so it is not part of the document graph and no phase walks into it.
 
 ### Content Rules
 
@@ -183,8 +183,8 @@ Why: <the reason the next entry exists>
 - An assembly document or a design document MUST NOT contain code. Interfaces and data views MUST be expressed as Markdown links to the target code, because duplicated detail drifts away from the code it describes.
 - An assembly document or a design document MUST describe behavior and caveats. It MUST NOT duplicate algorithms, control flow, or field-level structure, and MAY name one current implementation only when that choice materially defines the module boundary, the observable behavior, or a compatibility contract.
 - Wherever a document can show a relationship, a data flow, or a state transition as a diagram, it MUST use Mermaid.
-- Mermaid blocks MUST use exactly three backticks and the lower-case `mermaid` info string, with no extra fence attributes, and MUST start in column one. Four-backtick fences, tilde fences, and diagrams indented inside a list item or blockquote MUST NOT be used, because the line count depends on that canonical form.
-- One design document MUST NOT exceed 300 counted lines. The `sd-*-plan.md` and `sd-*-perf.md` companion files are exempt. Counted lines = total file lines minus every line inside a `mermaid` fenced block, fence lines included.
+- Mermaid blocks MUST use exactly three backticks and the lower-case `mermaid` info string, with no extra fence attributes, and MUST start in column one. Four-backtick fences, tilde fences, and diagrams indented inside a list item or blockquote MUST NOT be used, because the line count depends on that canonical form and a large diagram reads poorly inside a container.
+- One design document MUST NOT exceed 300 counted lines. A `bd` and the `sd-*-plan.md` and `sd-*-perf.md` companion files carry no limit, because the limit measures the cognitive load of one module's design. Counted lines = total file lines minus every line inside a `mermaid` fenced block, fence lines included.
 - Exceeding 300 counted lines means the module carries too much cognitive load. Splitting into sub-modules is the only permitted response. Deleting caveats, compressing prose, or moving text into Mermaid to lower the count MUST NOT be done.
 - After editing an `sd`, run [count-lines.mjs](scripts/count-lines.mjs) on it and compare the printed count with 300; MUST NOT judge the limit by the exit code, which reports whether the command succeeded, not whether the limit holds. After the last edit of a batch that changes a `bd` or an `sd`, run the no-option check in [Query and Adoption](#query-and-adoption); it MUST exit with `0`. The check can fail between the steps of a batch, e.g. once a planned document named in a header exists and its `(planned)` marker is still in place.
 - A link whose target does not exist yet MUST carry the marker `(planned)` immediately after it, with nothing or one ASCII space (`U+0020`) between them, and MUST lose that marker once the target exists. It MUST be a single-line inline link carrying no title, whose label holds no bracket and whose destination holds no space or parenthesis. Reference-style links and images MUST NOT be used for it. The planned-link shape MUST NOT appear anywhere it is not a genuine promise — not as an inline-code example, not inside a diagram — because the tooling reads shape alone, and a promise it cannot see reads as a promise already kept. The marker is what lets a reader tell a promise from a fact, and what lets the phase responsible for clearing it find every one by search.
