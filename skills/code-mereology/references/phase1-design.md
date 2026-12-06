@@ -43,7 +43,7 @@ This section plans the graph — which nodes exist and which edges join them. No
 12. The result is a list of nodes to write and edges to add. Carry it into Recursion And Gates.
 
 - Before changing an existing document, use `-a <document> <repository-root>` for direct relations and the ancestor query to read applicable assembly rules along the full ancestor chain. To find topics, use the repository tag table to choose a tag, query `-t <tag> <repository-root>`, and use `-a` for a candidate's relations. Follow [Query and Adoption](../SKILL.md#query-and-adoption) for the ancestor query and failure behavior.
-- For all three document kinds below, use [Content Rules](../SKILL.md#content-rules) and [Document Attributes](../SKILL.md#document-attributes). In the body, mention another design or assembly document declared in the header as `*label*` using the exact header label, and mention one absent from the header in plain text. During review, check reference-style links and assembly abstraction levels against the document rules.
+- For all three document kinds below, use [Content Rules](../SKILL.md#content-rules), [Document Attributes](../SKILL.md#document-attributes), and [Cross-Phase Rules](../SKILL.md#cross-phase-rules). In the body, mention another design or assembly document declared in the header as `*label*` using the exact header label, and mention one absent from the header in plain text. During review, check reference-style links and assembly abstraction levels against the document rules.
 
 ## Writing Rules — Assembly Document
 
@@ -54,7 +54,6 @@ This section plans the graph — which nodes exist and which edges join them. No
 - When adding an instance of an existing role under the same rules, MUST update only `parts`. A change to the diagram MUST reflect a change to a role type or a relationship rule.
 - In Mermaid labels, MUST escape literal `<` and `>` as `#lt;` and `#gt;` so the renderer displays them as text.
 - MUST NOT sink into how any single module behaves internally — that belongs to the `sd-*.md` it links to. A `bd-*.md` explaining one module's rules has become a design document in the wrong place.
-- MUST NOT contain code blocks other than Mermaid.
 - A forest and its child assemblies divide the content as follows:
     - The forest MUST describe only what holds between its children: what each child is, how the children relate and depend on each other, and which code each child covers, e.g. by folder, so a reader can choose the child for the code at hand.
     - The forest MUST also name the code of its subject that no child covers and that has no design document, e.g. an entry point or build configuration, and state which documents to read before changing it.
@@ -76,10 +75,9 @@ flowchart TD
 - MUST state what the module does, what it owns, and what it deliberately does not own.
 - MUST state the caveats: idempotency, concurrency, ordering, failure behavior, and limits.
 - MUST use Mermaid whenever the document describes a relationship among two or more components, a multi-step data flow, or a state transition. MUST NOT add a diagram when there is no relationship to show.
-- MUST express every interface and data view as a Markdown link to the target code. See Interface Links below for code that does not exist yet.
+- For an interface or data view whose code does not exist yet, see Interface Links below.
 - MUST show every dependency declared in `depends` in the relationship diagram.
-- MUST NOT contain code blocks other than Mermaid.
-- MUST NOT duplicate algorithms, control flow, or field-level structure. MAY name one current implementation or implementation constraint when that choice materially defines the module boundary, the observable behavior, or a compatibility contract — and MUST link to it rather than restate it.
+- MAY name one current implementation or implementation constraint when that choice materially defines the module boundary, the observable behavior, or a compatibility contract — and MUST link to it rather than restate it.
 
 ## Writing Rules — Bough
 

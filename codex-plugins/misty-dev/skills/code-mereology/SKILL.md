@@ -180,7 +180,7 @@ Why: <the reason the next entry exists>
 
 ## Cross-Phase Rules
 
-- An assembly document or a design document MUST NOT contain code. Interfaces and data views MUST be expressed as Markdown links to the target code, because duplicated detail drifts away from the code it describes.
+- An assembly document or a design document MUST NOT contain code. An assembly document or a leaf MUST NOT contain a code block other than Mermaid. Interfaces and data views MUST be expressed as Markdown links to the target code, because duplicated detail drifts away from the code it describes.
 - An assembly document or a design document MUST describe behavior and caveats. It MUST NOT duplicate algorithms, control flow, or field-level structure, and MAY name one current implementation only when that choice materially defines the module boundary, the observable behavior, or a compatibility contract.
 - Wherever a document can show a relationship, a data flow, or a state transition as a diagram, it MUST use Mermaid.
 - Mermaid blocks MUST use exactly three backticks and the lower-case `mermaid` info string, with no extra fence attributes, and MUST start in column one. Four-backtick fences, tilde fences, and diagrams indented inside a list item or blockquote MUST NOT be used, because the line count depends on that canonical form and a large diagram reads poorly inside a container.
