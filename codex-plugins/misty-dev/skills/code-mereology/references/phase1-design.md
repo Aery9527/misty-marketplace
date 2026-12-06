@@ -1,7 +1,7 @@
 # Phase 1 — Modular Design
 
 Concept definitions for the `bd-*.md` and `sd-*.md` layers live in
-[Document Model](../SKILL.md).
+[Document Model](../SKILL.md#document-model).
 
 ## Purpose
 

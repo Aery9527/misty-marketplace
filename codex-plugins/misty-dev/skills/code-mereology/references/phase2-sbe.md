@@ -1,7 +1,7 @@
 # Phase 2 — SBE As Failing Tests
 
 Concept definitions for the `bd-*.md` and `sd-*.md` layers live in
-[Document Model](../SKILL.md).
+[Document Model](../SKILL.md#document-model).
 
 ## Purpose
 
