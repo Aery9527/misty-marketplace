@@ -19,7 +19,7 @@ Loaded without any prior context, MUST establish these three things before writi
 
 1. The failing tests. They carry the complete behavioral specification — what to build is never inferred from conversation history.
 2. The owning leaf design document, named by the `code-mereology-leaf:` header comment in the test files. Once normalized, every file MUST name the identical path, and it MUST resolve inside the repository to a document that exists, is named `sd-leaf-*.md`, and is neither a `-perf` record nor a `-plan` file. If the comment is missing, the paths disagree, or any of those checks fails, MUST stop and return to Phase 2 rather than infer an owner from whatever document happens to sit near the code.
-3. Use [list-relations.mjs](../scripts/list-relations.mjs) with the repository root. Run `-a <leaf> -f p -d a <repository-root>` to find assembly rules on the full ancestor chain, then `-a <leaf> -f u <repository-root>` for direct dependents. Use edge rows and their reasons to select affected documents. Track visited documents and follow [Query and Adoption](../SKILL.md#query-and-adoption) on failure.
+3. Use [list-relations.mjs](../scripts/list-relations.mjs) with the repository root. Run the ancestor query on the leaf to find assembly rules on the full ancestor chain, then the dependent query for direct dependents; [Query and Adoption](../SKILL.md#query-and-adoption) defines both. Use edge rows and their reasons to select affected documents. Track visited documents and follow that section on failure.
 
 The behavioral specification comes from the tests. The document topology comes
 from these lookups. MUST NOT assume the tests alone convey the topology.

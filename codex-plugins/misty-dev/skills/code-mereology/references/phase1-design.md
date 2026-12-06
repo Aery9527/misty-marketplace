@@ -42,7 +42,7 @@ This section plans the graph — which nodes exist and which edges join them. No
 11. Apply the [cross-scope rules](../SKILL.md#document-attributes) to every relation. When moving a node, recheck dependencies against its new ancestors and descendants, dependency cycles, and effective tags throughout the moved subtree.
 12. The result is a list of nodes to write and edges to add. Carry it into Recursion And Gates.
 
-- Before changing an existing document, use `-a <document> <repository-root>` for direct relations and `-a <document> -f p -d a <repository-root>` to read applicable assembly rules along the full ancestor chain. To find topics, use the repository tag table to choose a tag, query `-t <tag> <repository-root>`, and use `-a` for a candidate's relations. Follow [Query and Adoption](../SKILL.md#query-and-adoption) for the script path and failure behavior.
+- Before changing an existing document, use `-a <document> <repository-root>` for direct relations and the ancestor query to read applicable assembly rules along the full ancestor chain. To find topics, use the repository tag table to choose a tag, query `-t <tag> <repository-root>`, and use `-a` for a candidate's relations. Follow [Query and Adoption](../SKILL.md#query-and-adoption) for the ancestor query and failure behavior.
 - For all three document kinds below, use [Content Rules](../SKILL.md#content-rules) and [Document Attributes](../SKILL.md#document-attributes). In the body, mention another design or assembly document declared in the header as `*label*` using the exact header label, and mention one absent from the header in plain text. During review, check reference-style links and assembly abstraction levels against the document rules.
 
 ## Writing Rules — Assembly Document
@@ -60,7 +60,7 @@ This section plans the graph — which nodes exist and which edges join them. No
     - The forest MUST also name the code of its subject that no child covers and that has no design document, e.g. an entry point or build configuration, and state which documents to read before changing it.
     - Each child is the assembly of its own group and follows the rules of this section.
     - Each rule MUST be written in full in one document only: the forest for a rule on how the children relate, a child for a rule on what its group holds.
-    - Keep cross-group obligations in the forest. Its children describe their own contracts and MUST NOT name the forest to state ownership. Readers can find applicable assembly rules with the ancestor query `-f p -d a`.
+    - Keep cross-group obligations in the forest. Its children describe their own contracts and MUST NOT name the forest to state ownership. Readers can find applicable assembly rules with the ancestor query.
 
 - Example — Each API package imports the service and service model for the same module. Adding `orders` under these rules adds its design document links without changing the diagram.
 

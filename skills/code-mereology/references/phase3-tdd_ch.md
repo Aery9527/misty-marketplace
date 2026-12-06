@@ -17,7 +17,7 @@
 
 1. 那組失敗的測試。它們承載完整的行為規格——要做什麼，嚴禁從對話歷史推測。
 2. 所屬的 leaf 設計文件，由測試檔中的 `code-mereology-leaf:` 檔頭註解指名。路徑正規化之後，每個檔案指名的必須完全相同，且必須解析到 repository 內一份真實存在、檔名為 `sd-leaf-*.md`、既不是 `-perf` 紀錄也不是 `-plan` 文件的設計文件。若缺少該註解、各檔指名不一致，或上述任一項檢查不通過，必須停下並退回 Phase 2，嚴禁改以「附近剛好有哪份文件」來推斷擁有者。
-3. 使用 [list-relations.mjs](../scripts/list-relations.mjs) 查詢 repository 根目錄。以 `-a <leaf> -f p -d a <repository-root>` 找出完整祖先鏈上的組裝規則，再以 `-a <leaf> -f u <repository-root>` 找出直接依賴者。依關係列及其理由選出受影響的文件，記下已查過的文件。失敗時依[查詢與啟用](../SKILL_ch.md#查詢與啟用)處理。
+3. 使用 [list-relations.mjs](../scripts/list-relations.mjs) 查詢 repository 根目錄。對該 leaf 執行祖先查詢，找出完整祖先鏈上的組裝規則，再以依賴者查詢找出直接依賴者；兩項查詢的定義見[查詢與啟用](../SKILL_ch.md#查詢與啟用)。依關係列及其理由選出受影響的文件，記下已查過的文件。失敗時依該節處理。
 
 行為規格來自測試，文件拓撲來自上述查找。嚴禁假設單憑測試就能得知文件拓撲。
 
