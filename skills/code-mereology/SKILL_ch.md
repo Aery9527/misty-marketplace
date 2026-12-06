@@ -16,7 +16,7 @@ description: >-
 - 若任務只要求記下或檢視延後的 plan，不進入任何 phase。依照[延後變更計畫](#延後變更計畫)執行，且嚴禁載入 phase reference。
 - 若使用者選擇執行某一筆延後變更條目，只把那筆條目視為 feature request，再依下方規則選擇 phase。該條目嚴禁跳過設計或測試的確認 gate。
 - [Phase 1 — 模組化設計](references/phase1-design_ch.md)：建立或修改設計文件，或是把功能拆分成模組時載入。
-- 已有經確認的 leaf 設計文件，且符合下列任一條件時，載入 [Phase 2 — SBE 落成失敗測試](references/phase2-sbe_ch.md)。
+- [Phase 2 — SBE 落成失敗測試](references/phase2-sbe_ch.md) 已有經確認的 leaf 設計文件，且符合下列任一條件時載入。
     - 任務要定義具體的輸入與輸出範例、找出邊界案例，或將範例寫成失敗測試。
     - 任務要實作這份設計，但還沒有一組經確認的失敗測試。
 - [Phase 3 — 實作](references/phase3-tdd_ch.md)：已有經確認的失敗測試，且任務是對著它做實作時載入。

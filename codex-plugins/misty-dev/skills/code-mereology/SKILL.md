@@ -19,7 +19,7 @@ Design documents define module boundaries and behavior; implementation detail li
 - A request only to capture or review deferred plans does not enter a phase. Follow [Deferred Change Plans](#deferred-change-plans) and MUST NOT load a phase reference.
 - When the user chooses to execute a deferred-change entry, treat only that entry as the feature request and match the phase rules below. The entry MUST NOT bypass a design or test confirmation gate.
 - [Phase 1 — Modular Design](references/phase1-design.md): load when the task creates or revises a design document, or splits a feature into modules.
-- Load [Phase 2 — SBE As Failing Tests](references/phase2-sbe.md) when a confirmed leaf design document exists and either of these conditions applies.
+- [Phase 2 — SBE As Failing Tests](references/phase2-sbe.md): load when a confirmed leaf design document exists and either of these conditions applies.
     - The task defines concrete input/output examples, finds edge cases, or writes those examples as failing tests.
     - The task implements that design and no confirmed set of failing tests exists yet.
 - [Phase 3 — Implementation](references/phase3-tdd.md): load when a confirmed set of failing tests exists and the task implements against it.
