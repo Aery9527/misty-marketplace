@@ -61,6 +61,7 @@ flowchart TD
     - The user confirms every document before its modules are opened.
     - The user confirms the failing tests before a line of implementation is written.
 - Phases 2 and 3 run once per leaf module.
+- A deferred entry starts at Phase 1. When its execution resumes after a pause, it re-enters by what the user has already confirmed for it: Phase 1 while its design change is unconfirmed, Phase 2 while the design is confirmed and the failing tests are not, Phase 3 once both are confirmed.
 
 [Back to top](#quick-navigation)
 

@@ -17,7 +17,10 @@ Design documents define module boundaries and behavior; implementation detail li
 ## Phase Routing
 
 - A request only to capture or review deferred plans does not enter a phase. Follow [Deferred Change Plans](#deferred-change-plans) and MUST NOT load a phase reference.
-- When the user chooses to execute a deferred-change entry, treat only that entry as the feature request and match the phase rules below. The entry MUST NOT bypass a design or test confirmation gate.
+- When the user chooses to execute a deferred-change entry, treat only that entry as the feature request and enter the first phase below that applies. The entry MUST NOT bypass a design or test confirmation gate.
+    - Phase 1 while the design change the entry describes is unconfirmed. A confirmation of the companion design document given before that change does not count.
+    - Phase 2 while that design is confirmed and its failing tests are not.
+    - Phase 3 once both are confirmed.
 - [Phase 1 — Modular Design](references/phase1-design.md): load when the task creates or revises a design document, or splits a feature into modules.
 - [Phase 2 — SBE As Failing Tests](references/phase2-sbe.md): load when a confirmed leaf design document exists and either of these conditions applies.
     - The task defines concrete input/output examples, finds edge cases, or writes those examples as failing tests.
@@ -27,7 +30,7 @@ Design documents define module boundaries and behavior; implementation detail li
 - For maintenance that preserves module boundaries and observable behavior, e.g. a local variable rename, follow [Code Changed Outside A Phase](#code-changed-outside-a-phase). MUST NOT load a phase reference.
 - For a remaining feature or module change, load [Phase 1 — Modular Design](references/phase1-design.md) to check or establish its design.
 - Each of the four phases is independently loadable. MUST load only the phase the current task needs, and MUST NOT load a phase reference it does not.
-- MUST match the phase rules, the maintenance rule, and the fallback in order. These are the only rules for choosing a phase reference. Each reference states its outputs and any prerequisites to verify on a cold load.
+- For any other request, MUST match the phase rules, the maintenance rule, and the fallback in order. These and the two deferred-plan rules above are the only rules for choosing a phase reference. Each reference states its outputs and any prerequisites to verify on a cold load.
 
 ## Document Model
 
@@ -148,7 +151,7 @@ node <skill-root>/scripts/list-relations.mjs [-a <document> [-f <relations>] [-d
 - A plan file MAY remain unlinked from every document. Assembly and design documents MUST NOT add a structural edge to it merely for discoverability; the plan file MAY link outward to the current design or code for context.
 - A deferred-change entry MAY remain deferred for any length of time. To review outstanding plans, run [list-plans.mjs](scripts/list-plans.mjs) against the repository root, then read each reported file and summarize the work that remains in every entry it holds. The search does not apply the `exclude` list of `docs/code-mereology.json`: it also reports the plans it finds inside an excluded directory. When such a plan is a generated copy, count it and its source as one item.
 - Whenever a phase selects or walks an `sd-<role>-<feature-name>.md`, derive the sibling `sd-<role>-<feature-name>-plan.md` path and read it if it exists. This filename lookup preserves cold-load discovery without adding the plan file to the document graph.
-- When the user chooses one entry to execute, treat only that entry as the feature request; the file's other entries stay deferred. Phase 1 MUST first update and confirm the companion design document. Keep the entry while Phase 2 freezes the SBE in failing tests and Phase 3 implements it. The entry carries intent across a pause but never replaces an artifact required by those phases.
+- When the user chooses one entry to execute, [Phase Routing](#phase-routing) selects the phase; the file's other entries stay deferred. Keep the entry while Phase 1 updates and confirms the companion design document, Phase 2 freezes the SBE in failing tests, and Phase 3 implements it. The entry carries intent across a pause but never replaces an artifact required by those phases.
 - After one entry's work is delivered and the required tests are green, verify the companion `sd-<role>-<feature-name>.md` and every affected assembly, parent, or dependent document describe the delivered behavior. Delete that entry in the same change once verified, keeping exactly one blank-line/`---`/blank-line separator between each pair of entries that remain adjacent afterward. Delete the whole file only once no entry remains. MUST NOT delete an unfinished entry; an absent file means no deferred work remains for that design document.
 - The `-plan.md` suffix and the `(planned)` link marker are unrelated. [list-plans.mjs](scripts/list-plans.mjs) discovers deferred-change files; [list-planned.mjs](scripts/list-planned.mjs) discovers unresolved targets promised inside design documents.
 
