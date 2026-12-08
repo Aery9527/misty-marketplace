@@ -16,9 +16,18 @@
 - Node label 使用繁體中文，identifier 維持英文。
 - flowchart 的連線要加有意義的 label 說明關係類型。
 - 圖的深度控制在 3-4 層以維持可讀性。
-- flowchart 節點 >=6 個時用 `subgraph` 分群。
+- flowchart 節點 >=6 個時用 `subgraph` 分群，除非 [Flowchart 排版](#flowchart-排版) 要求拿掉它。
 - sequence diagram 用 `activate` / `deactivate` 與 `note` 標示關鍵行為。
 - flowchart 中，直接相依用 `-->` 實線，可選 / 間接關係用 `-.->` 虛線；其他圖型依各自的箭頭語法與語意。
+
+## Flowchart 排版
+
+- 節點 >=4 個的 flowchart 必須使用 `flowchart TB` 或其別名 `flowchart TD`，嚴禁使用 `LR`：renderer 會把過寬的圖縮到頁面寬度，文字小到無法閱讀。節點 <=3 個的 flowchart 可以使用 `LR`。
+- `TB` 的 flowchart 因 `subgraph` 內的節點連到很多外面的節點而仍橫向攤開時，必須拿掉該 `subgraph`，改以同一個角色樣式標出它的節點；label 文字仍必須看得出各節點屬於哪一組，且內文必須說明該樣式標出什麼。
+- 渲染 flowchart 時，必須檢查連線是否交叉。要消除交叉時，調整連線的宣告順序，節點、連線與 label 保持不變：
+    - 連線的宣告順序會影響節點在同一列中的位置，以及連線從節點的哪一側經過。
+    - 依連線應有的左右順序宣告，例如應走在另一條連線左外側的先宣告，應走在右外側的後宣告；改完後重新渲染。
+- 調整連線宣告順序仍無法消除、由圖的結構造成的交叉，例如連線的終點位在另一個節點往下連到的兩個節點之間，無論從哪一側經過都會與其中一條連線交叉，必須保留並向使用者說明原因；未經使用者同意，嚴禁為消除交叉而修改節點、連線或 label。
 
 ## 圖表選擇
 
@@ -27,7 +36,7 @@
 - **`classDiagram`** — 介面 / struct 型別關係：型別層級、介面實作、struct 組合。
 - **`stateDiagram-v2`** — 生命週期、狀態轉換：實體在有分支的狀態間流轉。
 - **`erDiagram`** — 資料庫 schema、實體關係：有多個外鍵關係的資料模型。
-- **`flowchart LR`** — 處理 pipeline：方向與標籤都很重要的線性處理流程。
+- **`flowchart TB`** — 處理 pipeline：方向與標籤都很重要的線性處理流程。
 - **`flowchart TD`** — 決策邏輯、分支流程：用文字難以說清楚的條件分支。
 
 - 若一個功能橫跨多個面向，只在每種圖各自帶來獨立洞見時才組合使用；不應為求完整而堆圖。
@@ -95,10 +104,10 @@ flowchart TD
     Infra -->|提供基礎設施| App
 ```
 
-- Pipeline 採由左至右：
+- Pipeline 也採由上至下，因為這張圖的節點超過 3 個：
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph Preparation["請求準備"]
         A["解析請求"] -->|解析後的請求| B["讀取狀態"]
     end
