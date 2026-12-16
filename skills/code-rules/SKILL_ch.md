@@ -79,6 +79,7 @@ description: >-
     5. 為了讓來源集合之後的修改不影響資料而複製集合不屬於邏輯，例如 Go 在建立該值的 func 以 `slices.Clone` 複製 slice。
     6. 資料與邏輯分開的規則也適用於列舉。每個值可以有與值一起宣告的固定屬性，並提供只查出並回傳該屬性的 func，例如 `func (channel Channel) MaxLength() int` 由以常數為索引的表回傳長度上限。依屬性或傳入的參數做判斷或計算的 func 屬於邏輯，嚴禁以列舉值作為 receiver，例如 `func (channel Channel) Accepts(text string) bool`。由固定屬性找出對應值的 func 不屬於邏輯，例如 `func ParseChannel(code string) (Channel, error)`。
     7. 目標語言支援純資料專用宣告時，資料 struct 的對應宣告必須採用該形式，且欄位在建構後不可改變。只有語言版本或函式庫不支援該形式時，才改用其他宣告方式。帶有邏輯的 struct 嚴禁使用純資料專用宣告，例如 Strategy 的實作。
+    8. 為了讓資料的文字表示不含機密的值，例如密碼或 access token，而覆寫文字表示，不屬於邏輯，因為預設的文字表示，例如 Go 的 `%v` 或 Java record 的 `toString`，會印出每個欄位，而文字表示可能進入 log 或錯誤訊息。例如 `func (credentials Credentials) String() string` 回傳 `Credentials{User: alice, Password: ***}`。這個文字表示只能省略或遮蔽機密的值，嚴禁依欄位值做其他判斷。
 7. 模組分層：基本必須依職責把程式分成 `endpoint`、`core`、`dao` 三層。通常一個系統基本會具有這三層，若需求沒有儲存層可以不用劃分 `dao` 層，但理論上一定會有 `endpoint`、`core`。
     1. 必須遵守 `endpoint` → `core` → `dao` 的相依方向，`endpoint` 嚴禁直接使用 `dao`。
     2. `endpoint` 是協定層，處理外部協定，並在協定與 `core` 的 input/output 宣告之間轉換，見 *2.1*。
