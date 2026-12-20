@@ -59,7 +59,7 @@ description: >-
     1. 例如共用同一分頁契約的 API request 可各自持有 `Pagination` 欄位。名稱相同但屬於不同 scope 的欄位由各 request 自行宣告。
     2. 目標語言支援繼承時，共用欄位或行為也必須採用組合。語言機制或函式庫要求繼承時，可依其契約使用。可考慮將函式庫要求的繼承封裝在 adapter 內。
 2. 模組邊界：每個模組必須自行定義對外邊界的 input/output 宣告，例如查詢可接收以 `type MemberID string` 宣告的 `MemberID`。模組外部只能透過該邊界使用模組，嚴禁相依模組的內部實作。
-    1. 例如業務邏輯不相依溝通協定。HTTP 的 `endpoint` 層（見 *7.2*）必須把 `*http.Request` 轉成模組邊界的 input，並將模組回傳的 output 寫入 `http.ResponseWriter`。框架綁定的請求參數也必須先轉成模組邊界的 input 再呼叫模組，該進入點嚴禁包含業務邏輯。
+    1. 例如業務邏輯不相依溝通協定。HTTP 的 inbound adapter（見 *7.3*）必須把 `*http.Request` 轉成模組邊界的 input，並將模組回傳的 output 寫入 `http.ResponseWriter`。框架綁定的請求參數也必須先轉成模組邊界的 input 再呼叫模組，該進入點嚴禁包含業務邏輯。
     2. 邊界傳入的參數一律進行驗證，在同一模組信任範圍內，嚴禁逐層機械地重複相同驗證。
     3. 驗證只拒絕契約不允許的值；`0`、`false` 與空字串並非一律無效。
     4. 契約允許省略的值必須寫明預設值。若省略與明確傳入零值，例如 `0`、`false` 或空字串，有不同含意，input 宣告必須能區分兩者，例如 Go 的欄位宣告為 `*int` 而非 `int`，以 `nil` 表示省略。
@@ -80,14 +80,17 @@ description: >-
     6. 資料與邏輯分開的規則也適用於列舉。每個值可以有與值一起宣告的固定屬性，並提供只查出並回傳該屬性的 func，例如 `func (channel Channel) MaxLength() int` 由以常數為索引的表回傳長度上限。依屬性或傳入的參數做判斷或計算的 func 屬於邏輯，嚴禁以列舉值作為 receiver，例如 `func (channel Channel) Accepts(text string) bool`。由固定屬性找出對應值的 func 不屬於邏輯，例如 `func ParseChannel(code string) (Channel, error)`。
     7. 目標語言支援純資料專用宣告時，資料 struct 的對應宣告必須採用該形式，且欄位在建構後不可改變。只有語言版本或函式庫不支援該形式時，才改用其他宣告方式。帶有邏輯的 struct 嚴禁使用純資料專用宣告，例如 Strategy 的實作。
     8. 為了讓資料的文字表示不含機密的值，例如密碼或 access token，而覆寫文字表示，不屬於邏輯，因為預設的文字表示，例如 Go 的 `%v` 或 Java record 的 `toString`，會印出每個欄位，而文字表示可能進入 log 或錯誤訊息。例如 `func (credentials Credentials) String() string` 回傳 `Credentials{User: alice, Password: ***}`。這個文字表示只能省略或遮蔽機密的值，嚴禁依欄位值做其他判斷。
-7. 模組分層：基本必須依職責把程式分成 `endpoint`、`core`、`dao` 三層。通常一個系統基本會具有這三層，若需求沒有儲存層可以不用劃分 `dao` 層，但理論上一定會有 `endpoint`、`core`。
-    1. 必須遵守 `endpoint` → `core` → `dao` 的相依方向，`endpoint` 嚴禁直接使用 `dao`。
-    2. `endpoint` 是協定層，處理外部協定，並在協定與 `core` 的 input/output 宣告之間轉換，見 *2.1*。
-    3. `core` 包含業務邏輯。`core` 只能透過 `dao` 宣告的 interface 與資料宣告使用 `dao`。
-    4. `dao` 存取儲存或外部系統。`dao` 必須把 interface 與資料宣告和實作分開宣告，同一種技術的實作放在一起，例如 package `dao` 宣告 `MemberStore`，package `dao/postgres` 宣告 `MemberStorePostgres`。只有實作可以使用儲存技術的宣告。
-    5. 儲存能在一次查詢內組合的資料，例如以 join 查出訂單與它的明細，盡量由 `dao` 的一個 func 提供，減少在 `core` 自行組裝資料的情況。
-    6. 組裝模組的程式，例如 `main`，建立 `dao` 的實作，並以 `dao` 的 interface 傳給 `core`。
-    7. 這樣的分層也利於 mock 測試：mock `dao` 方便測試 `core`，mock `core` 方便測試 `endpoint`。
+7. 六角架構：將業務邏輯放在 `core`，並將觸發業務操作及執行核心請求的 adapter 分開。依執行時由誰發起操作，將 adapter 分為 `inbound` 與 `outbound`。
+    1. `core` 必須以 interface 宣告 inbound port 與 outbound port，並定義其輸入、輸出型別。Adapter 必須相依於 `core`，`core` 嚴禁相依於 adapter 的實作。Inbound adapter 必須透過 inbound port 呼叫業務操作，嚴禁直接呼叫 outbound adapter。
+    2. `core` 包含業務邏輯，並實作 inbound port。`core` 只能透過自己宣告的 outbound port 存取儲存與呼叫外部服務。
+    3. Inbound adapter 負責觸發 `core` 的業務操作，嚴禁包含業務邏輯。依系統所需的入口加入 adapter。
+        1. 協定 adapter 將外部請求或事件轉為 inbound port 的輸入，並依協定需求轉換其輸出。見 *2.1*。
+        2. `scheduler` 必須定義排程，並在工作觸發時呼叫 inbound port。例如每日排程觸發後，由 `core` 判斷哪些帳單逾期並處理。
+    4. Outbound adapter 實作 `core` 使用的 outbound port。依系統所需的相依項加入 adapter。
+        1. `dao` 存取儲存。同一種儲存技術的實作放在一起。例如 `outbound/dao/postgres` 宣告 `MemberStorePostgres`，實作 `core.MemberStore`。只有實作可以使用儲存技術的宣告。一次查詢能組合的資料，例如訂單與明細，盡量由一次儲存操作提供。
+        2. `external` 呼叫外部服務。例如 `outbound/external` 中的 `core.PaymentGateway` 實作呼叫付款服務商的 SDK。
+    5. 組裝程式，例如 `main`，建立 outbound adapter，並透過 outbound port 傳給 `core`。組裝程式也將 inbound port 的實作傳給 inbound adapter。
+    6. 獨立測試任一單元時，可透過相依項的 interface 傳入 mock 實作，控制該相依項在測試中的行為。
 
 ## 註解原則
 
