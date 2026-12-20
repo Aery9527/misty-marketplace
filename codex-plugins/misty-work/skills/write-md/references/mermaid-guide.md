@@ -16,9 +16,18 @@
 - Node labels use English; identifiers stay ASCII.
 - Add meaningful labels to flowchart edges to clarify relationship types.
 - Keep diagram depth to 3-4 levels for readability.
-- In flowcharts, use `subgraph` to group when there are 6+ nodes.
+- In flowcharts, use `subgraph` to group when there are 6+ nodes, unless [Flowchart Layout](#flowchart-layout) requires removing it.
 - Use `activate` / `deactivate` and `note` in sequence diagrams to mark key behaviors.
 - In flowcharts, use `-->` solid lines for direct dependencies and `-.->` dashed lines for optional/indirect relationships. Other diagram types have their own arrow syntax and semantics.
+
+## Flowchart Layout
+
+- A flowchart with 4 or more nodes MUST use `flowchart TB` or its alias `flowchart TD`, and MUST NOT use `LR`: a renderer shrinks a wide diagram to the page width, and its text becomes too small to read. A flowchart with 3 or fewer nodes MAY use `LR`.
+- When a `TB` flowchart still spreads horizontally because a node inside a `subgraph` links to many nodes outside it, MUST remove that `subgraph` and mark its nodes with one shared role style instead; the label text MUST still show which group each node belongs to, and the prose MUST state what the style marks.
+- When rendering a flowchart, MUST check whether edges cross. To remove a crossing, reorder the edge declarations and keep the nodes, edges, and labels unchanged:
+    - The order of edge declarations affects where a node sits within its row and which side of a node an edge passes.
+    - Declare edges in the left-to-right order they should take, e.g. an edge that should run outside another on the left before it, and one that should run outside on the right after it; then render again.
+- When reordering edge declarations cannot remove a crossing because the graph forces it, e.g. an edge's target sits between two nodes that another node links down to, so the edge crosses one of those links on whichever side it passes, MUST keep the crossing and tell the user why it remains; MUST NOT change nodes, edges, or labels to remove it unless the user agrees.
 
 ## Diagram Selection
 
@@ -27,7 +36,7 @@
 - **`classDiagram`** — Interface/struct type relationships: Type hierarchy, interface implementations, struct composition.
 - **`stateDiagram-v2`** — Lifecycle, state transitions: Entity flows between states with branching.
 - **`erDiagram`** — Database schema, entity relationships: Data models with multiple foreign-key relationships.
-- **`flowchart LR`** — Processing pipeline: Linear processing flows where direction and labels both matter.
+- **`flowchart TB`** — Processing pipeline: Linear processing flows where direction and labels both matter.
 - **`flowchart TD`** — Decision logic, branching flow: Conditional branches that are hard to express in prose.
 
 - If a feature spans multiple aspects, combine diagram types only when each type provides independent insight; SHOULD NOT stack diagrams just for completeness.
@@ -95,10 +104,10 @@ flowchart TD
     Infra -->|Provides infrastructure| App
 ```
 
-- Left-to-right for pipelines:
+- Top-down for pipelines too, because this one has more than 3 nodes:
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph Preparation["Request preparation"]
         A["Parse Request"] -->|Parsed request| B["Read State"]
     end
