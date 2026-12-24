@@ -525,8 +525,8 @@ test('list-relations 驗證設定結構與排除路徑', () => {
     const invalid = [
       '[]', '{"unknown":true}', '{"tags":[]}', '{"tags":{"backend":1}}', '{"tags":{"Backend":"x"}}',
       '{"tags":{"a-b-c-d":"x"}}', '{"exclude":"copies"}', '{"exclude":[1]}', '{"exclude":["."]}',
-      '{"exclude":["../outside"]}', '{"exclude":["/outside"]}', '{"exclude":["missing"]}', '{"exclude":["Copies"]}',
-      '{"exclude":["docs/bd-tree-topic.md"]}', Buffer.from([0xff, 0xfe]),
+      '{"exclude":["../outside"]}', '{"exclude":["/outside"]}', '{"exclude":["Copies"]}', '{"exclude":["Copies/missing"]}',
+      '{"exclude":["docs/bd-tree-topic.md"]}', '{"exclude":["docs/bd-tree-topic.md/missing"]}', Buffer.from([0xff, 0xfe]),
     ];
     write(directory, 'copies/marker.txt', '');
     write(directory, 'docs/bd-tree-topic.md', relationDocument());
@@ -537,6 +537,25 @@ test('list-relations 驗證設定結構與排除路徑', () => {
       assert.equal(stdout, '');
       assert.match(stderr, /^ERROR docs\/code-mereology\.json:/);
     }
+  });
+});
+
+test('list-relations 接受不存在的排除目錄，並在目錄出現後略過它', () => {
+  withDirectory(directory => {
+    const configuration = 'docs/code-mereology.json';
+    write(directory, 'docs/bd-tree-topic.md', relationDocument({ parts: [PLANNED_PART] }));
+    write(directory, configuration, '{}');
+    const expected = relations(directory);
+    assert.equal(expected.status, 0);
+    for (const folder of ['output', 'output/', 'missing/middle/output', 'docs/output']) {
+      write(directory, configuration, JSON.stringify({ exclude: [folder] }));
+      assert.deepEqual(relations(directory), expected, folder);
+    }
+    write(directory, 'output/review/sd-leaf-copy.md', '沒有區塊');
+    write(directory, configuration, '{}');
+    assert.equal(relations(directory).status, 1);
+    write(directory, configuration, '{"exclude":["output"]}');
+    assert.deepEqual(relations(directory), expected);
   });
 });
 
@@ -556,8 +575,10 @@ test('list-relations 略過目錄連結及版本控制與暫存工作目錄', co
       status: 0, stdout: 'real/bd-tree-topic.md\tparts\treal/sd-leaf-module.md\t規劃中\tplanned\n', stderr: '',
     });
     assert.equal(relations(directory, ['-a', 'directory-link/bd-tree-topic.md']).status, 2);
-    write(directory, 'docs/code-mereology.json', '{"exclude":["directory-link"]}');
-    assert.equal(relations(directory).status, 1);
+    for (const folder of ['directory-link', 'directory-link/missing']) {
+      write(directory, 'docs/code-mereology.json', JSON.stringify({ exclude: [folder] }));
+      assert.equal(relations(directory).status, 1, folder);
+    }
   });
 });
 

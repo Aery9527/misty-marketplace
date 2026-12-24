@@ -103,7 +103,9 @@ function readConfiguration(root) {
     if (typeof folder !== 'string' || !folder || /[:\\]/.test(folder) || path.posix.isAbsolute(folder)
         || folder.split('/').includes('..')) throw new Error('invalid exclude path: ' + String(folder));
     const relative = path.posix.normalize(folder).replace(/\/$/, '');
-    if (relative === '.' || pathState(root, relative) !== 'directory') throw new Error('invalid exclude directory: ' + folder);
+    // 不存在的目錄可以排除，例如建置後才出現的輸出目錄；存在時必須是目錄。
+    const state = pathState(root, relative);
+    if (relative === '.' || (state !== 'directory' && state !== 'missing')) throw new Error('invalid exclude directory: ' + folder);
     excluded.add(relative);
   }
   return { knownTags: new Set(Object.keys(tags)), excluded };
